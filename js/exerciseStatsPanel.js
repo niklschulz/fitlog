@@ -1,5 +1,5 @@
-// Statistik-Panel einer Übung: Zeitraum-Auswahl, Verlaufsdiagramm einer Größe
-// und persönliche Bestwerte. Gemeinsam genutzt von der Übungs-Seite im
+// Statistik-Panel einer Übung: Zeitraum-Auswahl, Verlaufsdiagramm einer Größe,
+// persönliche Bestwerte und Reps-Schätzung. Gemeinsam genutzt von der Übungs-Seite im
 // Statistik-Tab (views/statistics-exercise-detail.js) und dem Reiter
 // "Statistik" der Workout-Übungsseite (views/workout-exercise-detail.js), damit
 // beide dieselbe Darstellung und Berechnung zeigen.
@@ -17,7 +17,7 @@
 // Diagramm-Markup und Achsen: js/lineChart.js.
 import { todayISODate } from './db.js';
 import { escapeHtml, renderRangeControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, renderPRIcon, CARD } from './utils.js';
-import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries } from './exerciseStats.js';
+import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries, computeRepsTable } from './exerciseStats.js';
 import { formatVolumeTick } from './weeklyVolume.js';
 import { buildYAxis, buildTimeAxis, renderLineChart, renderChartGuide, nearestIndexByX } from './lineChart.js';
 import { formatDate as formatDateVariant } from './dates.js';
@@ -139,6 +139,45 @@ function renderPersonalBests(bests) {
   `;
 }
 
+// --- Reps-Schätzung & 1RM (ADR 0048) ---
+//
+// Ganz unten im Panel: je Wiederholungszahl Anteil am 1RM, geschätztes Gewicht
+// und die beste echte Leistung. Berechnung: computeRepsTable().
+// Feste Spaltenbreiten: Jede Zeile ist ein eigenes Raster, mit `auto` würden
+// die Spalten je nach Inhalt zwischen den Zeilen verrutschen.
+const REPS_GRID = 'grid grid-cols-[2rem_4rem_2.75rem_1fr] items-center gap-2';
+
+function renderRepsRow({ reps, percent, weight, best }) {
+  const estimate = weight === null ? '<span class="text-muted">–</span>' : `${formatOneRm(weight)} kg`;
+  const performance = best
+    ? `<span class="text-body text-ink">${formatNumber(best.weight)} kg <span class="text-muted">(x${escapeHtml(best.reps)})</span></span>
+       <span class="text-label uppercase text-muted">${escapeHtml(formatDate(best.date, { weekday: true }))}</span>`
+    : `<span class="text-body text-muted">–</span>`;
+  return `
+    <div role="row" class="${REPS_GRID} py-3 min-h-[56px]">
+      <span role="cell" class="w-8 h-8 rounded-full bg-white/[0.08] text-body text-ink flex items-center justify-center">${reps}</span>
+      <span role="cell" class="text-body text-ink whitespace-nowrap">${estimate}</span>
+      <span role="cell" class="text-body text-muted whitespace-nowrap">${Math.round(percent)} %</span>
+      <span role="cell" class="flex flex-col items-end gap-0.5 text-right">${performance}</span>
+    </div>
+  `;
+}
+
+function renderRepsTable(rows) {
+  const head = (text, extra = '') => `<span role="columnheader" class="text-label uppercase text-muted whitespace-nowrap ${extra}">${text}</span>`;
+  return `
+    <div class="flex flex-col gap-2">
+      <p class="text-label-large text-muted">Reps-Schätzung &amp; 1RM</p>
+      <div id="stat-reps-table" role="table" aria-label="Reps-Schätzung und 1RM" class="${CARD} !py-0 divide-y divide-divider">
+        <div role="row" class="${REPS_GRID} py-3">
+          ${head('Reps')}${head('Gewicht')}${head('1RM %')}${head('Bestleistung', 'text-right')}
+        </div>
+        ${rows.map(renderRepsRow).join('')}
+      </div>
+    </div>
+  `;
+}
+
 export function createStatsPanel() {
   // Zeitraum für ALLE Statistiken ('3m' | '1j' | 'max'), Größe im Diagramm
   // (Schlüssel aus CHART_METRICS) und ausgewählter Punkt (`null` = letzter).
@@ -249,6 +288,7 @@ export function createStatsPanel() {
         <div class="flex justify-end">${renderRangeControl('stat-range-control', state.range)}</div>
         ${renderMetricChart(metric, series)}
         ${renderPersonalBests(bests)}
+        ${renderRepsTable(computeRepsTable(history, state.range, todayISODate()))}
       `;
     },
 

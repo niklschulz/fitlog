@@ -2,7 +2,7 @@
 // Übung). Reine Funktionen, keine DB nötig.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getRangeStart, computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries, estimateOneRepMax } from '../js/exerciseStats.js';
+import { getRangeStart, computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries, computeRepsTable, estimateOneRepMax } from '../js/exerciseStats.js';
 
 const day = (date, ...sets) => ({ date, sets: sets.map(([weight, reps]) => ({ weight, reps })) });
 // getExerciseSetHistory liefert die neuesten Tage zuerst
@@ -159,5 +159,34 @@ test('Volumen je Trainingstag: Summe aller Sätze, aufsteigend, im Zeitraum', ()
 test('Volumen je Trainingstag: 0 kg zählt mit 0, ungültige Tage entfallen', () => {
   const h = [day('2026-10-02', [0, 12]), day('2026-10-01', [50, 0])];
   assert.deepEqual(computeVolumeSeries(h, '3m', '2026-10-03'), [{ date: '2026-10-02', value: 0 }]);
+});
+
+test('Reps-Schätzung: 12 Zeilen, Anteile nach Brzycki, 1RM wie im Bestwert', () => {
+  const rows = computeRepsTable(history, '3m', '2026-10-03');
+  assert.deepEqual(rows.map((r) => r.reps), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(rows.map((r) => Math.round(r.percent)), [100, 97, 94, 92, 89, 86, 83, 81, 78, 75, 72, 69]);
+  const oneRm = computePersonalBests(history, '3m', '2026-10-03').oneRm.oneRm;
+  assert.equal(rows[0].weight, oneRm);
+  // Rückweg: das geschätzte Gewicht ergibt wieder denselben 1RM
+  assert.ok(Math.abs(estimateOneRepMax(rows[7].weight, 8) - oneRm) < 1e-9);
+});
+
+test('Reps-Schätzung: Bestleistung nur mit genau dieser Wiederholungszahl, im Zeitraum', () => {
+  const rows = computeRepsTable(history, '3m', '2026-10-03');
+  assert.equal(rows[0].best, null);
+  assert.deepEqual(rows[5].best, { weight: 62.5, reps: 6, date: '2026-10-03' });
+  assert.deepEqual(rows[7].best, { weight: 60, reps: 8, date: '2026-10-03' });
+  assert.deepEqual(rows[9].best, { weight: 60, reps: 10, date: '2026-08-01' });
+  // 70 × 3 liegt außerhalb von 3M, zählt aber bei Max
+  assert.equal(rows[2].best, null);
+  assert.equal(computeRepsTable(history, 'max', '2026-10-03')[2].best.weight, 70);
+});
+
+test('Reps-Schätzung: Gleichstand = frühester Satz, 0 kg zählt nicht, ohne 1RM keine Gewichte', () => {
+  const h = [day('2026-10-02', [80, 12]), day('2026-10-01', [80, 12], [0, 11])];
+  const rows = computeRepsTable(h, '3m', '2026-10-03');
+  assert.equal(rows[11].best.date, '2026-10-01');
+  assert.equal(rows[10].best, null);
+  assert.ok(rows.every((r) => r.weight === null));
 });
 

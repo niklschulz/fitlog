@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Tabelle „Reps-Schätzung & 1RM“)
+
+### Added
+- Übungs-Statistik (Workout-Übungsseite und Statistik-Tab): ganz unten die Tabelle **Reps-Schätzung & 1RM** für 1 bis 12 Wiederholungen mit geschätztem Gewicht, Anteil am 1RM und Bestleistung samt Datum ([ADR 0048](decisions/0048-reps-schaetzung-tabelle.md)). `CACHE_NAME` auf `fitlog-v290`.
+
 ## 2026-11-28 (Datenbank-Index, Update-Prüfung ohne Verbindung)
 
 ### Changed

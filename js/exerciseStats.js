@@ -204,3 +204,45 @@ export function computeVolumeSeries(history, range, today) {
   }
   return series.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
+
+// Zeilen der Reps-Schätzung: 1 bis 12 Wiederholungen
+export const REPS_TABLE_MAX_REPS = 12;
+
+/**
+ * Reps-Schätzung & 1RM: je Wiederholungszahl das aus dem 1RM geschätzte Gewicht
+ * und die beste echte Leistung (ADR 0048).
+ *
+ * @param {Array} history  getExerciseSetHistory(): [{ date, sets }], neueste Tage zuerst
+ * @param {string} range   '3m' | '1j' | 'max'
+ * @param {string} today   ISO-Datum von heute
+ * @returns {{ reps: number, percent: number, weight: number|null, best: object|null }[]}
+ *   `percent`: Anteil am 1RM nach Brzycki, umgestellt: (37 − Reps) / 36 × 100.
+ *   `weight`: 1RM × Anteil, ungerundet; 1RM = Bestwert "1RM" aus
+ *   computePersonalBests (nur Sätze mit 1-10 Reps, ADR 0042), `null` ohne 1RM.
+ *   `best`: `{ weight, reps, date }` des schwersten Satzes (> 0 kg) mit GENAU
+ *   dieser Wiederholungszahl im Zeitraum, bei Gleichstand der früheste, sonst `null`.
+ */
+export function computeRepsTable(history, range, today) {
+  const start = getRangeStart(range, today);
+  const days = history
+    .filter((day) => day.date <= today && (start === null || day.date >= start))
+    .slice()
+    .reverse(); // chronologisch aufsteigend
+  const oneRm = computePersonalBests(history, range, today).oneRm?.oneRm ?? null;
+
+  const best = new Map();
+  for (const day of days) {
+    for (const set of day.sets) {
+      if (!isValidSet(set) || set.weight <= 0) continue;
+      const current = best.get(set.reps);
+      if (!current || set.weight > current.weight) best.set(set.reps, { weight: set.weight, reps: set.reps, date: day.date });
+    }
+  }
+
+  return Array.from({ length: REPS_TABLE_MAX_REPS }, (_, i) => {
+    const reps = i + 1;
+    const share = (37 - reps) / 36;
+    return { reps, percent: share * 100, weight: oneRm === null ? null : oneRm * share, best: best.get(reps) ?? null };
+  });
+}
+
