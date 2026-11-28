@@ -265,7 +265,7 @@ function renderVolumeChart(stats) {
   // Zahl); `minStep: 1000` erzwingt dort ganze Tausender-Schritte.
   const yAxis = buildYAxis(
     points.map((p) => p.value),
-    { minStepFor: (domainMax) => (domainMax >= 1000 ? 1000 : 0) }
+    { minStepFor: (domainMax) => (domainMax >= 1000 ? 1000 : 1) }
   );
 
   return renderLineChart({ points, yAxis, tickLabel: formatVolumeTick, labels });

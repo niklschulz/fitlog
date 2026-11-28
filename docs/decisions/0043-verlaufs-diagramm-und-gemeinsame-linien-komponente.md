@@ -45,3 +45,7 @@ Neuer Chip **1RM** (`computeOneRmSeries()` in `js/exerciseStats.js`): Wert je Tr
 
 Auf Nutzer-Wunsch heißen die Chips „Maximales Gewicht“ und „Maximale Reps“ jetzt **Gewicht** und **Reps**. Neue Reihenfolge: 1RM, Volumen, Gewicht, Reps. Beim Öffnen bleibt „Gewicht“ gewählt. Berechnung unverändert.
 
+## Nachtrag 2026-11-28: keine negativen Ticks
+
+Die Mittel-Regel für gleiche Werte (Wert ± mindestens 1) erzeugte bei lauter Nullen (Volumen einer Übung mit 0 kg) die Beschriftung -1. Sind alle Werte 0 oder größer, beginnt die Y-Achse jetzt nie unter 0; eine Null-Linie liegt dann auf der Grundlinie.
+

@@ -44,6 +44,12 @@ test('buildYAxis: gleiche Werte stehen mittig (Wert ± 10 %, mindestens ± 1) un
   assert.ok(volume.domainMax > 4000 && volume.domainMin < 4000);
 });
 
+test('buildYAxis: bei nicht negativen Werten keine Ticks unter 0 (z. B. Volumen mit 0 kg)', () => {
+  assert.deepEqual(buildYAxis([0, 0], { minStepFor: () => 1 }).ticks, [0, 1]);
+  assert.equal(buildYAxis([0]).domainMin, 0);
+  assert.equal(buildYAxis([0.5]).domainMin, 0);
+});
+
 test('buildYAxis: Dezimal-Ticks ohne Gleitkomma-Drift, minStepFor erzwingt Tausender', () => {
   const a = buildYAxis([20, 22.5]);
   assert.ok(a.ticks.every((t) => Math.abs(t * 10 - Math.round(t * 10)) < 1e-9));

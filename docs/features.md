@@ -48,7 +48,7 @@ Rechts neben Speichern/Löschen sitzt ein Icon-Button (Löschen ist dafür 25 % 
 Alle Workout-Tage, an denen diese Übung erfasst wurde, gruppiert nach Datum, neueste zuerst — **einschließlich** des gerade betrachteten Tages (bis 2026-09-29 wurde dieser noch ausgeschlossen, s. [ADR 0010](decisions/0010-uebungs-detailseite.md), Nachtrag). Rein informativ, keine Aktionen.
 
 #### Übungs-Detailseite — Reiter "Statistik"
-Reiner Platzhalter ohne Inhalt/Funktion.
+Zeitraum-Auswahl 3M/1J/Max, Diagramm-Karte (1RM, Volumen, Gewicht, Reps) und persönliche Bestwerte, identisch zur Übungs-Seite im Statistik-Tab (Details dort, gemeinsames Modul `js/exerciseStatsPanel.js`). Heute erfasste Sätze fließen beim Reiter-Wechsel sofort ein.
 
 ### Statistik (`js/views/statistics.js`)
 Ersetzt seit [ADR 0018](decisions/0018-uebungen-tab-entfernt.md) den bisherigen eigenständigen Übungen-Tab an derselben Position in der Bottom-Nav. Übungen anlegen/bearbeiten/löschen läuft seitdem ausschließlich über das Workout-Tab (Neue-Übung-Sheet bzw. Übungs-Detail-Sheet, s. oben) und perspektivisch über die noch zu bauende Übungs-Verwaltung innerhalb der Routinen (s. "Vorgemerkte, noch nicht spezifizierte Erweiterungen"). Kopfzeile `<h1 class="text-screen-title">Statistik</h1>` nach demselben Muster wie jeder andere Haupt-Tab, darunter eine Reiter-Zeile (Segmented Control, s. design-system.md) mit den Reitern **"Übersicht"** und **"Übungen"**. Nicht zu verwechseln mit dem gleichnamigen, ebenfalls noch leeren "Statistik"-Reiter auf der Übungs-Detailseite (Segmented Control, s. oben) — zwei unabhängige Bereiche, die künftig unterschiedliche Inhalte bekommen (dieser Tab übergreifend, der Reiter je Übung).
@@ -94,14 +94,14 @@ Siehe [ADR 0004](decisions/0004-loesch-kaskaden.md) (Grundregeln) und [ADR 0007]
 |---|---|
 | Übung löschen | Aus allen Routinen entfernt; aus Workout-Rostern entfernt, sofern dort noch keine Sätze erfasst wurden — sonst Fallback-Anzeige |
 | Routine löschen | Verknüpfungen gelöscht; in betroffenen Workouts werden unbegonnene Roster-Einträge entfernt, Workouts selbst bleiben (`routineId` → `null`) |
-| Satz löschen | Nur der Satz selbst (jetzt mit Bestätigungsdialog, s. [ADR 0010](decisions/0010-uebungs-detailseite.md)) |
+| Satz löschen | Nur der Satz selbst, bewusst ohne Bestätigungsdialog (s. [ADR 0010](decisions/0010-uebungs-detailseite.md)) |
 
 ## UI/UX-Leitplanken
 
 - Mobile-first, Touch-Targets mind. 44×44px
 - Dunkles Theme, Akzentfarbe Limette-Grün — fest, kein Light/Dark-Toggle im MVP. Vollständige Farbpalette, Typografie- und Radius-Tokens: [design-system.md](design-system.md)
-- Bestätigungsdialog vor jedem Löschen (`window.confirm`, ausreichend für den MVP-Umfang)
-- Freischwebende, pillenförmige Bottom-Tab-Navigation mit Icons: Workout, Statistik, Routinen, Profil
+- Bestätigung per Action Sheet vor dem Löschen (`js/actionSheet.js`, [ADR 0029](decisions/0029-action-sheet-saetze-und-uebung-entfernen.md)); bewusste Ausnahmen ohne Rückfrage: einzelne Sätze ([ADR 0010](decisions/0010-uebungs-detailseite.md)) und unbegonnene Übungen im Tages-Roster ([ADR 0016](decisions/0016-swipe-to-delete-roster.md))
+- Freischwebende, pillenförmige Bottom-Tab-Navigation mit Icons: Workout, Statistik, Profil
 - Zoom (Pinch/Doppeltipp) deaktiviert für ein native-app-ähnlicheres Bediengefühl, s. [architecture.md](architecture.md#pwa-mechanik)
 
 ## Vorgemerkte, noch nicht spezifizierte Erweiterungen
@@ -117,7 +117,6 @@ Siehe [ADR 0004](decisions/0004-loesch-kaskaden.md) (Grundregeln) und [ADR 0007]
 - Kein Rest-Timer zwischen Sätzen
 - Kein Stift-/Editieren-Icon (Satz-Bearbeitung läuft über Auswahl + "Ändern", s. o.)
 - Keine Aktionen/Menüs im Verlauf-Reiter der Übungs-Detailseite
-- Keine Bestleistungs-/PR-Kennzeichnung im Verlauf
 
 ## Verworfene Experimente
 

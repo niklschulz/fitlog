@@ -2,6 +2,12 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Fix: negative Y-Achse, veraltete Doku)
+
+### Fixed
+- Diagramme: Bei lauter Nullwerten (z. B. Chip „Volumen“ einer Übung mit 0 kg) zeigte die Y-Achse -1. Bei Werten ab 0 beginnt sie jetzt nie unter 0; das Volumen-Chart der Übersicht nutzt unter 1000 kg ganzzahlige Schritte. `CACHE_NAME` auf `fitlog-v287`.
+- Doku `features.md` an den Stand der App angeglichen: Reiter „Statistik“ der Übungs-Detailseite, Löschen ohne bzw. mit Action Sheet, Bottom-Navigation ohne Routinen-Tab, PR-Markierungen nicht mehr als „nicht vorgesehen“ geführt.
+
 ## 2026-11-28 (Namen und Reihenfolge der Statistik-Chips)
 
 ### Changed

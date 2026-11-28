@@ -24,7 +24,8 @@ export function niceTickStep(rawStep, minStep = 0) {
  * Konvention für ALLE Diagramme (design-system.md): Der kleinste Tick liegt
  * genau auf der Grundlinie (X-Achse), der größte am oberen Plot-Rand direkt
  * unter der Trennlinie der Karte. Kein Polster - die Domäne wird auf ganze
- * Tick-Schritte nach unten/oben erweitert, alle Werte bleiben im Bereich.
+ * Tick-Schritte nach unten/oben erweitert, alle Werte bleiben im Bereich. Sind
+ * alle Werte >= 0, beginnt die Achse nie unter 0.
  *
  * @param {number[]} values  mindestens ein Wert
  * @param {object} [opts]
@@ -36,7 +37,7 @@ export function buildYAxis(values, { minStepFor = () => 0 } = {}) {
   const rawMax = Math.max(...values);
   // Alle Werte gleich: Wert ± 10 % (mindestens ± 1), damit er mittig steht
   const half = rawMax === rawMin ? Math.max(1, rawMax * 0.1) : 0;
-  const lowest = rawMin - half;
+  const lowest = rawMin >= 0 ? Math.max(0, rawMin - half) : rawMin - half;
   const highest = rawMax + half;
 
   const tickStep = niceTickStep((highest - lowest) / 4, minStepFor(highest));
