@@ -2,7 +2,7 @@
 // Übung). Reine Funktionen, keine DB nötig.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getRangeStart, computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, estimateOneRepMax } from '../js/exerciseStats.js';
+import { getRangeStart, computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries, estimateOneRepMax } from '../js/exerciseStats.js';
 
 const day = (date, ...sets) => ({ date, sets: sets.map(([weight, reps]) => ({ weight, reps })) });
 // getExerciseSetHistory liefert die neuesten Tage zuerst
@@ -146,3 +146,18 @@ test('computeOneRmSeries: ein Punkt pro Tag, bester Brzycki-Schätzwert, nur 1-1
   assert.equal(s[0].value, estimateOneRepMax(60, 10)); // 80 schlägt 70 × 5 (78,75)
   assert.equal(s[1].value, Math.max(estimateOneRepMax(100, 1), estimateOneRepMax(80, 8)));
 });
+
+test('Volumen je Trainingstag: Summe aller Sätze, aufsteigend, im Zeitraum', () => {
+  // 60 × 10 + 50 × 15 = 1350, 60 × 8 + 62,5 × 6 = 855; Dezember 2025 liegt außerhalb von 3M
+  assert.deepEqual(computeVolumeSeries(history, '3m', '2026-10-03'), [
+    { date: '2026-08-01', value: 1350 },
+    { date: '2026-10-03', value: 855 },
+  ]);
+  assert.equal(computeVolumeSeries(history, 'max', '2026-10-03').length, 3);
+});
+
+test('Volumen je Trainingstag: 0 kg zählt mit 0, ungültige Tage entfallen', () => {
+  const h = [day('2026-10-02', [0, 12]), day('2026-10-01', [50, 0])];
+  assert.deepEqual(computeVolumeSeries(h, '3m', '2026-10-03'), [{ date: '2026-10-02', value: 0 }]);
+});
+

@@ -4,7 +4,7 @@
 // tests/exerciseStats.test.js. Alle Statistiken einer Übung werden über
 // denselben, oben auf der Seite gewählten Zeitraum (3M / 1J / Max) berechnet.
 
-import { parseISODate, mondayOf } from './dates.js';
+import { parseISODate } from './dates.js';
 
 // Erster Tag des Zeitraums (ISO-Datum, einschließlich) - `null` = gesamte
 // Historie (Max). Kalendermonate/-jahre rückwärts ab heute; hat der Zielmonat
@@ -182,25 +182,25 @@ export function computeOneRmSeries(history, range, today) {
 }
 
 /**
- * Volumen (Gewicht × Wiederholungen aller Sätze) je Kalenderwoche für EINE
- * Übung - Eingabe für computeVolumeChartStats() (js/weeklyVolume.js), dieselbe
- * Form wie getWeeklyTrainingVolumes() in js/db.js (dort über alle Übungen).
- * Zeitraum und gleitender Durchschnitt entstehen erst dort (ADR 0046).
+ * Volumen je Trainingstag im Zeitraum (vierte Größe im Verlaufs-Diagramm,
+ * ADR 0047).
  *
- * @param {Array} history  getExerciseSetHistory(): [{ date, sets }]
- * @returns {{ weekStart: string, volume: number }[]}  aufsteigend; nur Wochen mit
- *   mindestens einem gültigen Satz (Sätze mit 0 kg zählen als Training mit 0).
+ * @param {Array} history  getExerciseSetHistory(): [{ date, sets }], neueste Tage zuerst
+ * @param {string} range   '3m' | '1j' | 'max'
+ * @param {string} today   ISO-Datum von heute
+ * @returns {{ date: string, value: number }[]}  aufsteigend nach Datum; `value` =
+ *   Summe aus Gewicht × Wiederholungen aller gültigen Sätze des Tages (anders als
+ *   der Bestwert "Volumen" in computePersonalBests, der nur den besten Einzelsatz
+ *   zählt). Sätze mit 0 kg zählen mit 0, Tage ohne gültigen Satz liefern keinen Punkt.
  */
-export function computeWeeklyVolumes(history) {
-  const byWeek = {};
+export function computeVolumeSeries(history, range, today) {
+  const start = getRangeStart(range, today);
+  const series = [];
   for (const day of history) {
-    for (const set of day.sets) {
-      if (!isValidSet(set)) continue;
-      const weekStart = mondayOf(day.date);
-      byWeek[weekStart] = (byWeek[weekStart] ?? 0) + set.weight * set.reps;
-    }
+    if (day.date > today || (start !== null && day.date < start)) continue;
+    const sets = day.sets.filter(isValidSet);
+    if (sets.length === 0) continue;
+    series.push({ date: day.date, value: sets.reduce((sum, s) => sum + s.weight * s.reps, 0) });
   }
-  return Object.entries(byWeek)
-    .map(([weekStart, volume]) => ({ weekStart, volume }))
-    .sort((a, b) => (a.weekStart < b.weekStart ? -1 : 1));
+  return series.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }

@@ -1,6 +1,8 @@
 # 0046 – Chip „Volumen“ in der Übungs-Statistik
 
-**Status:** Gültig
+**Status:** Überholt durch ADR 0047
+
+Am 2026-11-28 überholt: Für eine einzelne Übung zeigt der Chip das Volumen pro Trainingstag, s. [ADR 0047](0047-volumen-chip-pro-trainingstag.md).
 
 ## Kontext
 

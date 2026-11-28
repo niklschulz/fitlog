@@ -39,4 +39,4 @@ Neuer Chip **1RM** (`computeOneRmSeries()` in `js/exerciseStats.js`): Wert je Tr
 
 ## Nachtrag 2026-11-28: vierte Größe „Volumen“
 
-`CHART_METRICS` liegt inzwischen in `js/exerciseStatsPanel.js`. Der Chip „Volumen“ zeigt Wochenwerte statt eines Punkts pro Trainingstag, s. [ADR 0046](0046-volumen-chip-uebungsstatistik.md).
+`CHART_METRICS` liegt inzwischen in `js/exerciseStatsPanel.js`. Der Chip „Volumen“ zeigt die Volumensumme je Trainingstag, s. [ADR 0047](0047-volumen-chip-pro-trainingstag.md).

@@ -17,10 +17,10 @@
 // Diagramm-Markup und Achsen: js/lineChart.js.
 import { todayISODate } from './db.js';
 import { escapeHtml, renderRangeControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, renderPRIcon, CARD } from './utils.js';
-import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeWeeklyVolumes } from './exerciseStats.js';
-import { computeVolumeChartStats, buildWeekAxis, formatVolumeTick, isoWeekNumber } from './weeklyVolume.js';
+import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries } from './exerciseStats.js';
+import { formatVolumeTick } from './weeklyVolume.js';
 import { buildYAxis, buildTimeAxis, renderLineChart, renderChartGuide, nearestIndexByX } from './lineChart.js';
-import { formatDate as formatDateVariant, addDays } from './dates.js';
+import { formatDate as formatDateVariant } from './dates.js';
 
 const formatNumber = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 // 1RM ist eine Schätzung: eine Nachkommastelle (",0" entfällt)
@@ -34,59 +34,37 @@ function formatDate(dateStr, { weekday = false } = {}) {
   return formatDateVariant(dateStr, weekday ? 'weekdayDayMonthShortYear' : 'dayMonthShortYear');
 }
 
-// Wochen-Beschriftung mit Jahr (das Jahr steht immer dabei, s. formatDate): das
-// ISO-Wochenjahr ist das Jahr des Donnerstags der Woche.
-const formatWeek = (weekStart) => `KW ${isoWeekNumber(weekStart)} · ${addDays(weekStart, 3).slice(0, 4)}`;
-
-// Wochenvolumen dieser Übung mit der Logik des Übersicht-Reiters (ADR 0046):
-// gleitender Durchschnitt, nur vollständige Wochen.
-function computeVolumeSeries(history, range, today) {
-  const { periods, ma } = computeVolumeChartStats(computeWeeklyVolumes(history), range, today);
-  return periods.map((p, i) => ({ date: p.weekStart, value: ma[i] }));
-}
-
-// Eigenschaften, die für die meisten Größen gleich sind (ein Punkt pro
-// Trainingstag, zeitlich proportionale X-Achse). `detail(point)`: Zusatz hinter
-// der Kopfzahl (HTML), `minStepFor`: Untergrenze des Y-Tick-Schritts (Reps/1RM:
-// ganze Zahlen), `format(n)`: Format der Kopfzahl.
-const DAILY_METRIC = {
-  xAxis: buildTimeAxis,
-  tickLabel: formatTick,
-  minStepFor: () => 0,
-  detail: () => '',
-  pointLabel: (date) => formatDate(date),
-  countLabel: (n) => `${n} ${n === 1 ? 'Trainingstag' : 'Trainingstage'}`,
-  lastLabel: (date) => `am ${formatDate(date)}`,
-  emptyText: 'Keine Daten im Zeitraum.',
-};
+// `detail(point)`: Zusatz hinter der Kopfzahl (HTML), `minStep`: Untergrenze
+// des Y-Tick-Schritts (Reps/1RM: ganze Zahlen), `format(n)`: Format der Kopfzahl.
+// Optional statt `minStep`: `minStepFor(domainMax)`; `tickLabel(n)`: eigenes
+// Format der Y-Beschriftung.
 const detailSpan = (text) => ` <span class="text-muted text-body font-normal">(${escapeHtml(text)})</span>`;
 const CHART_METRICS = [
   {
-    ...DAILY_METRIC,
     key: 'maxWeight',
     label: 'Maximales Gewicht',
     unit: 'kg',
     series: computeMaxWeightSeries,
     detail: (p) => (p.reps ? detailSpan(`x${p.reps}`) : ''),
+    minStep: 0,
     format: (n) => formatNumber(n),
   },
   {
-    ...DAILY_METRIC,
     key: 'oneRm',
     label: '1RM',
     unit: 'kg',
     series: computeOneRmSeries,
-    minStepFor: () => 1,
+    detail: () => '',
+    minStep: 1,
     format: (n) => formatOneRm(n),
   },
   {
-    ...DAILY_METRIC,
     key: 'maxReps',
     label: 'Maximale Reps',
     unit: 'Reps',
     series: computeMaxRepsSeries,
     detail: (p) => detailSpan(`${formatNumber(p.weight)} kg`),
-    minStepFor: () => 1,
+    minStep: 1,
     format: (n) => formatNumber(n),
   },
   {
@@ -94,17 +72,12 @@ const CHART_METRICS = [
     label: 'Volumen',
     unit: 'kg',
     series: computeVolumeSeries,
-    xAxis: buildWeekAxis,
-    tickLabel: formatVolumeTick,
-    // Ab 1000 kg ("k"-Kurzform mit einer Nachkommastelle) Schritte ab 100 -
-    // feiner als im Übersicht-Reiter, da eine Übung kleinere Spannen hat
-    minStepFor: (domainMax) => (domainMax >= 1000 ? 100 : 0),
     detail: () => '',
-    format: (n) => formatNumber(Math.round(n)),
-    pointLabel: formatWeek,
-    countLabel: (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`,
-    lastLabel: (date) => `in ${formatWeek(date)}`,
-    emptyText: 'Noch keine vollständige Trainingswoche erfasst.',
+    // Y-Achse ab 1000 kg in der "k"-Kurzform mit einer Nachkommastelle, daher
+    // Schritte ab 100
+    tickLabel: formatVolumeTick,
+    minStepFor: (domainMax) => (domainMax >= 1000 ? 100 : 1),
+    format: (n) => formatNumber(n),
   },
 ];
 
@@ -112,7 +85,7 @@ function renderChartHeader(metric, point) {
   if (!point) return '';
   return `
     <span class="text-kpi text-ink whitespace-nowrap">${metric.format(point.value)} <span class="text-muted text-body font-normal">${metric.unit}</span>${metric.detail(point)}</span>
-    <span class="text-label uppercase text-muted whitespace-nowrap">${escapeHtml(metric.pointLabel(point.date))}</span>
+    <span class="text-label uppercase text-muted whitespace-nowrap">${escapeHtml(formatDate(point.date))}</span>
   `;
 }
 
@@ -195,21 +168,21 @@ export function createStatsPanel() {
     if (series.length === 0) {
       return `
         <div class="${CARD} flex flex-col gap-4">
-          <p class="text-body text-muted text-center py-6">${metric.emptyText}</p>
+          <p class="text-body text-muted text-center py-6">Keine Daten im Zeitraum.</p>
           ${chips}
         </div>
       `;
     }
-    const { xPcts, labels } = metric.xAxis(series.map((p) => p.date), state.range);
+    const { xPcts, labels } = buildTimeAxis(series.map((p) => p.date), state.range);
     const points = series.map((p, i) => ({ xPct: xPcts[i], value: p.value }));
     const yAxis = buildYAxis(
       points.map((p) => p.value),
-      { minStepFor: metric.minStepFor }
+      { minStepFor: metric.minStepFor ?? (() => metric.minStep) }
     );
     const selected = state.selectedIndex ?? series.length - 1;
     chartView = { metric, series, xPcts };
     const last = series[series.length - 1];
-    const ariaLabel = `${metric.label}, ${metric.countLabel(series.length)}, zuletzt ${metric.format(last.value)} ${metric.unit} ${metric.lastLabel(last.date)}`;
+    const ariaLabel = `${metric.label}, ${series.length} ${series.length === 1 ? 'Trainingstag' : 'Trainingstage'}, zuletzt ${metric.format(last.value)} ${metric.unit} am ${formatDate(last.date)}`;
     return `
       <div class="${CARD} flex flex-col gap-4">
         <div id="stat-chart-header" class="flex flex-col gap-1">${renderChartHeader(metric, series[selected])}</div>
@@ -217,7 +190,7 @@ export function createStatsPanel() {
         ${renderLineChart({
           points,
           yAxis,
-          tickLabel: metric.tickLabel,
+          tickLabel: metric.tickLabel ?? formatTick,
           labels,
           rootAttrs: `role="img" aria-label="${escapeHtml(ariaLabel)}"`,
           plotClass: 'chart-plot-interactive',

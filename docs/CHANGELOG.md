@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Volumen-Chip pro Trainingstag)
+
+### Changed
+- Übungs-Statistik: Der Chip **Volumen** zeigt jetzt die Summe aus Gewicht × Reps aller Sätze je Trainingstag statt des gleitenden Wochendurchschnitts; heutige Sätze erscheinen sofort ([ADR 0047](decisions/0047-volumen-chip-pro-trainingstag.md), ersetzt ADR 0046). Der Übersicht-Reiter bleibt unverändert. `CACHE_NAME` auf `fitlog-v285`.
+
 ## 2026-11-28 (Chip „Volumen“ in der Übungs-Statistik)
 
 ### Added

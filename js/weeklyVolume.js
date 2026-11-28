@@ -1,9 +1,8 @@
-// Wochenvolumen-Logik der Volumen-Diagramme: Wochenreihe, gleitender
-// Durchschnitt (4 Kalenderwochen, ADR 0023/0026) und Achsen-Beschriftung.
-// EINE Quelle für den Übersicht-Reiter (js/views/statistics.js, alle Übungen)
-// und den Chip "Volumen" der Übungs-Statistik (js/exerciseStatsPanel.js, eine
-// Übung, ADR 0046). Reine Funktionen ohne DOM- und Dexie-Zugriff; getestet in
-// tests/weeklyVolume.test.js.
+// Wochenvolumen-Logik des Volumen-Diagramms im Übersicht-Reiter
+// (js/views/statistics.js): Wochenreihe, gleitender Durchschnitt
+// (4 Kalenderwochen, ADR 0023/0026) und Achsen-Beschriftung. Das Tick-Format
+// nutzt auch der Chip "Volumen" der Übungs-Statistik. Reine Funktionen ohne
+// DOM- und Dexie-Zugriff; getestet in tests/weeklyVolume.test.js.
 import { formatDate, addDays, mondayOf } from './dates.js';
 import { pickLabelIndices, layoutAxisLabels, leftWithEdgeMargin } from './lineChart.js';
 
