@@ -36,3 +36,7 @@ Neben „Maximales Gewicht“ gibt es den Chip **Maximale Reps** (`computeMaxRep
 ## Nachtrag 2026-11-08: dritte Größe „1RM“, Reihenfolge der Chips
 
 Neuer Chip **1RM** (`computeOneRmSeries()` in `js/exerciseStats.js`): Wert je Trainingstag = höchster Brzycki-Schätzwert aller Sätze des Tages (Sätze mit 1 bis 10 Wiederholungen und Gewicht über 0, [ADR 0042](0042-einrm-brzycki.md)), also dieselbe Regel wie der Bestwert „1RM“. Tage ohne gültigen Satz erscheinen nicht. Kopfzeile: nur der Schätzwert mit einer Nachkommastelle und „kg“, ohne Klammer, darunter das Datum. Y-Achse: ganze Zahlen (`minStep: 1`). Reihenfolge der Chips: Maximales Gewicht, 1RM, Maximale Reps. `CHART_METRICS`-Einträge haben dazu `format(n)` für die Kopfzahl.
+
+## Nachtrag 2026-11-28: vierte Größe „Volumen“
+
+`CHART_METRICS` liegt inzwischen in `js/exerciseStatsPanel.js`. Der Chip „Volumen“ zeigt Wochenwerte statt eines Punkts pro Trainingstag, s. [ADR 0046](0046-volumen-chip-uebungsstatistik.md).

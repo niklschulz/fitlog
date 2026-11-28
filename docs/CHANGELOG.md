@@ -2,6 +2,14 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Chip „Volumen“ in der Übungs-Statistik)
+
+### Added
+- Übungs-Statistik (Workout-Übungsseite und Statistik-Tab): vierter Chip **Volumen** mit dem Wochenvolumen der Übung nach der Logik des Übersicht-Reiters (gleitender Durchschnitt über 4 Wochen, nur vollständige Wochen), [ADR 0046](decisions/0046-volumen-chip-uebungsstatistik.md). Tests in `tests/weeklyVolume.test.js`.
+
+### Changed
+- Wochen-Logik des Volumen-Charts nach `js/weeklyVolume.js` verschoben, `toISODate`/`addDays`/`mondayOf` nach `js/dates.js`. Die Größen-Leiste behält beim Neuzeichnen ihre Scroll-Position und zeigt den gewählten Chip ganz. `CACHE_NAME` auf `fitlog-v284`.
+
 ## 2026-11-28 (Statistik-Reiter der Workout-Übungsseite)
 
 ### Added

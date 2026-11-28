@@ -51,3 +51,27 @@ export function addMonths(yearMonth, delta) {
   const date = new Date(y, m - 1 + delta, 1);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
+
+// Kalendertag als 'YYYY-MM-DD', lokale Zeitzone (kein UTC-Shift).
+export function toISODate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// 'YYYY-MM-DD' + n Tage (lokale Zeitzone, kein UTC-Shift).
+export function addDays(dateStr, delta) {
+  const date = parseISODate(dateStr);
+  date.setDate(date.getDate() + delta);
+  return toISODate(date);
+}
+
+// Montag der ISO-Woche, die dateStr enthält.
+export function mondayOf(dateStr) {
+  const date = parseISODate(dateStr);
+  const dow = date.getDay(); // 0=So..6=Sa
+  const diff = dow === 0 ? -6 : 1 - dow;
+  date.setDate(date.getDate() + diff);
+  return toISODate(date);
+}

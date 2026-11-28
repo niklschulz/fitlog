@@ -3,7 +3,10 @@
 // workoutExercises (Abschnitt 10, s. ADR 0007).
 
 import { computePRs } from './pr.js';
-import { parseISODate } from './dates.js';
+import { parseISODate, toISODate, addDays, mondayOf } from './dates.js';
+
+// Reine Datums-Helfer liegen in dates.js; Views importieren sie weiter von hier.
+export { toISODate, addDays, mondayOf };
 
 export const db = new Dexie('fitlog');
 
@@ -87,25 +90,8 @@ export function nowISO() {
   return new Date().toISOString();
 }
 
-// Kalendertag als 'YYYY-MM-DD', lokale Zeitzone (kein UTC-Shift).
-export function toISODate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export function todayISODate() {
   return toISODate(new Date());
-}
-
-// 'YYYY-MM-DD' + n Tage (lokale Zeitzone, kein UTC-Shift) - aus workout.js
-// hierher verschoben, da der Statistik-Tab (Workouts-pro-Woche) dieselbe
-// Rechnung für die Wochen-Buckets braucht (s. features.md).
-export function addDays(dateStr, delta) {
-  const date = parseISODate(dateStr);
-  date.setDate(date.getDate() + delta);
-  return toISODate(date);
 }
 
 // Ganzzahlige Tagesdifferenz zwischen zwei 'YYYY-MM-DD'-Daten (gleicher
@@ -114,16 +100,6 @@ export function daysBetween(fromStr, toStr) {
   const from = parseISODate(fromStr);
   const to = parseISODate(toStr);
   return Math.round((to - from) / 86400000);
-}
-
-// Montag der ISO-Woche, die dateStr enthält - ebenfalls aus workout.js
-// hierher verschoben (gleicher Grund wie daysBetween).
-export function mondayOf(dateStr) {
-  const date = parseISODate(dateStr);
-  const dow = date.getDay(); // 0=So..6=Sa
-  const diff = dow === 0 ? -6 : 1 - dow;
-  date.setDate(date.getDate() + diff);
-  return toISODate(date);
 }
 
 // --- Muskeln & Muskelgruppen ---

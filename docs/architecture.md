@@ -36,8 +36,9 @@ fitlog/
 │   ├── plates.js          Reine Rechenlogik des Scheiben-Rechners (Gesamtgewicht, Limit, Eingabe-Prüfung), ohne DOM/Dexie
 │   ├── exerciseInfo.js    Übungs-Infos (primäre/sekundäre Muskeln), eine Quelle für Übungs-Detail-Sheet
 │   │                       und Info-Reiter der Statistik-Übungs-Seite
-│   ├── exerciseStats.js   Reine Berechnungen für eine Übung (Zeitraum, persönliche Bestwerte, Maximalgewicht je Tag), ohne DOM/Dexie
+│   ├── exerciseStats.js   Reine Berechnungen für eine Übung (Zeitraum, persönliche Bestwerte, Maximalgewicht je Tag, Volumen je Woche), ohne DOM/Dexie
 │   ├── exerciseStatsPanel.js   Statistik-Panel einer Übung (Zeitraum, Diagramm, Bestwerte), geteilt von Statistik-Übungsseite und Workout-Übungsseite
+│   ├── weeklyVolume.js    Wochenvolumen: gleitender Durchschnitt und Wochen-Achse (Übersicht-Reiter und Übungs-Statistik), ohne DOM/Dexie, s. ADR 0046
 │   ├── lineChart.js       Gemeinsame Liniendiagramm-Bausteine (Y-Achse, Zeit-Achse, Labels, Markup), ohne DOM/Dexie, s. ADR 0043
 │   ├── swipeBack.js       Seiten-Ebene `#page-layer` und Wisch-Zurück-Geste für Unterseiten, s. ADR 0037-0039
 │   ├── reorder.js         Umsortieren per Gedrückthalten + Verschieben (Pointer Events,
@@ -51,7 +52,7 @@ fitlog/
 │   ├── backup.js          Export/Import als JSON-Backup (ADR 0034)
 │   ├── utils.js           Geteilte Helfer (z. B. escapeHtml, renderMuscleFilterPopup)
 │   ├── dates.js           Datums-Helfer ohne DOM/Dexie (parseISODate, formatDate mit benannten
-│   │                       Varianten, addMonths), getestet in tests/dates.test.js
+│   │                       Varianten, addMonths, addDays, mondayOf), getestet in tests/dates.test.js
 │   ├── app.js              Tab-Router: schaltet zwischen den Views um
 │   ├── vendor/dexie.min.js  Lokal ausgelieferte Dexie-Bibliothek, s. ADR 0031
 │   └── views/              Ein Modul pro Tab (workout.js, statistics.js, profile.js),
@@ -59,7 +60,7 @@ fitlog/
 │       ├── workout.js, statistics.js, profile.js
 │       ├── workout-exercise-detail.js    Sub-View: Übungs-Detailseite im Workout-Tab (s. View-Pattern unten)
 │       └── statistics-exercise-detail.js Sub-View: Übungs-Seite im Statistik-Tab (Reiter Statistik/Verlauf/Info)
-├── tests/                  `npm test`: db, backup, pr, exerciseStats, lineChart, muscleStats, dates, escapeHtml (+ setup.js), s. "Tests" unten
+├── tests/                  `npm test`: db, backup, pr, exerciseStats, lineChart, weeklyVolume, muscleStats, dates, escapeHtml (+ setup.js), s. "Tests" unten
 ├── docs/                   Architektur, Features, Design-System, Changelog, ADRs (`decisions/`)
 ├── drafts/                 UI-Entwürfe, nicht Teil der ausgelieferten App
 ├── icons/                  App-Icons (generiert, s. unten)
@@ -167,6 +168,7 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 - `backup.test.js` — Export/Import (Round-Trip, Validierung, Import schlägt fehl ohne den Bestand zu ändern)
 - `pr.test.js` — PR-Berechnung (`js/pr.js`)
 - `exerciseStats.test.js` — Zeitraum, persönliche Bestwerte und Maximalgewicht-Serie (`js/exerciseStats.js`)
+- `weeklyVolume.test.js` — Wochenvolumen, gleitender Durchschnitt und Wochen-Achse (`js/weeklyVolume.js`)
 - `lineChart.test.js` — Achsen, Labels, Zeit-Achse, Punkt-Auswahl (`js/lineChart.js`)
 - `muscleStats.test.js` — Frequenz/Sätze pro Muskel (`js/muscleStats.js`)
 

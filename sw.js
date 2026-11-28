@@ -1,6 +1,6 @@
 // App-Shell-Caching für vollständige Offline-Nutzung (s. Konzept Abschnitt 6).
 // Cache-Name bei Änderungen an der Datei-Liste hochzählen, damit Clients aktualisieren.
-const CACHE_NAME = 'fitlog-v283';
+const CACHE_NAME = 'fitlog-v284';
 
 const APP_SHELL = [
   './',
@@ -20,6 +20,7 @@ const APP_SHELL = [
   './js/exerciseInfo.js',
   './js/exerciseStats.js',
   './js/exerciseStatsPanel.js',
+  './js/weeklyVolume.js',
   './js/lineChart.js',
   './js/reorder.js',
   './js/utils.js',

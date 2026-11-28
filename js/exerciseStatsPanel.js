@@ -17,9 +17,10 @@
 // Diagramm-Markup und Achsen: js/lineChart.js.
 import { todayISODate } from './db.js';
 import { escapeHtml, renderRangeControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, renderPRIcon, CARD } from './utils.js';
-import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries } from './exerciseStats.js';
+import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeWeeklyVolumes } from './exerciseStats.js';
+import { computeVolumeChartStats, buildWeekAxis, formatVolumeTick, isoWeekNumber } from './weeklyVolume.js';
 import { buildYAxis, buildTimeAxis, renderLineChart, renderChartGuide, nearestIndexByX } from './lineChart.js';
-import { formatDate as formatDateVariant } from './dates.js';
+import { formatDate as formatDateVariant, addDays } from './dates.js';
 
 const formatNumber = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 // 1RM ist eine Schätzung: eine Nachkommastelle (",0" entfällt)
@@ -33,36 +34,77 @@ function formatDate(dateStr, { weekday = false } = {}) {
   return formatDateVariant(dateStr, weekday ? 'weekdayDayMonthShortYear' : 'dayMonthShortYear');
 }
 
-// `detail(point)`: Zusatz hinter der Kopfzahl (HTML), `minStep`: Untergrenze
-// des Y-Tick-Schritts (Reps/1RM: ganze Zahlen), `format(n)`: Format der Kopfzahl.
+// Wochen-Beschriftung mit Jahr (das Jahr steht immer dabei, s. formatDate): das
+// ISO-Wochenjahr ist das Jahr des Donnerstags der Woche.
+const formatWeek = (weekStart) => `KW ${isoWeekNumber(weekStart)} · ${addDays(weekStart, 3).slice(0, 4)}`;
+
+// Wochenvolumen dieser Übung mit der Logik des Übersicht-Reiters (ADR 0046):
+// gleitender Durchschnitt, nur vollständige Wochen.
+function computeVolumeSeries(history, range, today) {
+  const { periods, ma } = computeVolumeChartStats(computeWeeklyVolumes(history), range, today);
+  return periods.map((p, i) => ({ date: p.weekStart, value: ma[i] }));
+}
+
+// Eigenschaften, die für die meisten Größen gleich sind (ein Punkt pro
+// Trainingstag, zeitlich proportionale X-Achse). `detail(point)`: Zusatz hinter
+// der Kopfzahl (HTML), `minStepFor`: Untergrenze des Y-Tick-Schritts (Reps/1RM:
+// ganze Zahlen), `format(n)`: Format der Kopfzahl.
+const DAILY_METRIC = {
+  xAxis: buildTimeAxis,
+  tickLabel: formatTick,
+  minStepFor: () => 0,
+  detail: () => '',
+  pointLabel: (date) => formatDate(date),
+  countLabel: (n) => `${n} ${n === 1 ? 'Trainingstag' : 'Trainingstage'}`,
+  lastLabel: (date) => `am ${formatDate(date)}`,
+  emptyText: 'Keine Daten im Zeitraum.',
+};
 const detailSpan = (text) => ` <span class="text-muted text-body font-normal">(${escapeHtml(text)})</span>`;
 const CHART_METRICS = [
   {
+    ...DAILY_METRIC,
     key: 'maxWeight',
     label: 'Maximales Gewicht',
     unit: 'kg',
     series: computeMaxWeightSeries,
     detail: (p) => (p.reps ? detailSpan(`x${p.reps}`) : ''),
-    minStep: 0,
     format: (n) => formatNumber(n),
   },
   {
+    ...DAILY_METRIC,
     key: 'oneRm',
     label: '1RM',
     unit: 'kg',
     series: computeOneRmSeries,
-    detail: () => '',
-    minStep: 1,
+    minStepFor: () => 1,
     format: (n) => formatOneRm(n),
   },
   {
+    ...DAILY_METRIC,
     key: 'maxReps',
     label: 'Maximale Reps',
     unit: 'Reps',
     series: computeMaxRepsSeries,
     detail: (p) => detailSpan(`${formatNumber(p.weight)} kg`),
-    minStep: 1,
+    minStepFor: () => 1,
     format: (n) => formatNumber(n),
+  },
+  {
+    key: 'volume',
+    label: 'Volumen',
+    unit: 'kg',
+    series: computeVolumeSeries,
+    xAxis: buildWeekAxis,
+    tickLabel: formatVolumeTick,
+    // Ab 1000 kg ("k"-Kurzform mit einer Nachkommastelle) Schritte ab 100 -
+    // feiner als im Übersicht-Reiter, da eine Übung kleinere Spannen hat
+    minStepFor: (domainMax) => (domainMax >= 1000 ? 100 : 0),
+    detail: () => '',
+    format: (n) => formatNumber(Math.round(n)),
+    pointLabel: formatWeek,
+    countLabel: (n) => `${n} ${n === 1 ? 'Woche' : 'Wochen'}`,
+    lastLabel: (date) => `in ${formatWeek(date)}`,
+    emptyText: 'Noch keine vollständige Trainingswoche erfasst.',
   },
 ];
 
@@ -70,7 +112,7 @@ function renderChartHeader(metric, point) {
   if (!point) return '';
   return `
     <span class="text-kpi text-ink whitespace-nowrap">${metric.format(point.value)} <span class="text-muted text-body font-normal">${metric.unit}</span>${metric.detail(point)}</span>
-    <span class="text-label uppercase text-muted whitespace-nowrap">${escapeHtml(formatDate(point.date))}</span>
+    <span class="text-label uppercase text-muted whitespace-nowrap">${escapeHtml(metric.pointLabel(point.date))}</span>
   `;
 }
 
@@ -127,7 +169,9 @@ function renderPersonalBests(bests) {
 export function createStatsPanel() {
   // Zeitraum für ALLE Statistiken ('3m' | '1j' | 'max'), Größe im Diagramm
   // (Schlüssel aus CHART_METRICS) und ausgewählter Punkt (`null` = letzter).
-  const state = { range: '3m', metric: 'maxWeight', selectedIndex: null };
+  // `chipScroll`: Scroll-Position der Größen-Leiste, damit ein hinten liegender
+  // Chip nach dem Neuzeichnen sichtbar bleibt.
+  const state = { range: '3m', metric: 'maxWeight', selectedIndex: null, chipScroll: 0 };
 
   // Daten der aktuell gezeichneten Diagramm-Karte, damit die Punkt-Auswahl
   // Kopfzeile und Hervorhebung ohne neues Zeichnen der Seite aktualisieren kann.
@@ -151,21 +195,21 @@ export function createStatsPanel() {
     if (series.length === 0) {
       return `
         <div class="${CARD} flex flex-col gap-4">
-          <p class="text-body text-muted text-center py-6">Keine Daten im Zeitraum.</p>
+          <p class="text-body text-muted text-center py-6">${metric.emptyText}</p>
           ${chips}
         </div>
       `;
     }
-    const { xPcts, labels } = buildTimeAxis(series.map((p) => p.date), state.range);
+    const { xPcts, labels } = metric.xAxis(series.map((p) => p.date), state.range);
     const points = series.map((p, i) => ({ xPct: xPcts[i], value: p.value }));
     const yAxis = buildYAxis(
       points.map((p) => p.value),
-      { minStepFor: () => metric.minStep }
+      { minStepFor: metric.minStepFor }
     );
     const selected = state.selectedIndex ?? series.length - 1;
     chartView = { metric, series, xPcts };
     const last = series[series.length - 1];
-    const ariaLabel = `${metric.label}, ${series.length} ${series.length === 1 ? 'Trainingstag' : 'Trainingstage'}, zuletzt ${metric.format(last.value)} ${metric.unit} am ${formatDate(last.date)}`;
+    const ariaLabel = `${metric.label}, ${metric.countLabel(series.length)}, zuletzt ${metric.format(last.value)} ${metric.unit} ${metric.lastLabel(last.date)}`;
     return `
       <div class="${CARD} flex flex-col gap-4">
         <div id="stat-chart-header" class="flex flex-col gap-1">${renderChartHeader(metric, series[selected])}</div>
@@ -173,7 +217,7 @@ export function createStatsPanel() {
         ${renderLineChart({
           points,
           yAxis,
-          tickLabel: formatTick,
+          tickLabel: metric.tickLabel,
           labels,
           rootAttrs: `role="img" aria-label="${escapeHtml(ariaLabel)}"`,
           plotClass: 'chart-plot-interactive',
@@ -219,6 +263,7 @@ export function createStatsPanel() {
       state.range = '3m';
       state.metric = 'maxWeight';
       state.selectedIndex = null;
+      state.chipScroll = 0;
     },
 
     // HTML des Panels für den Satz-Verlauf einer Übung (getExerciseSetHistory)
@@ -234,14 +279,28 @@ export function createStatsPanel() {
       `;
     },
 
-    // Nach dem Setzen des HTML aufrufen: Zeitraum-Indikator positionieren
+    // Nach dem Setzen des HTML aufrufen: Zeitraum-Indikator und Chip-Leiste
+    // positionieren
     position(container, { rangeFromRect = null } = {}) {
       positionSegmentedIndicator(container.querySelector('#stat-range-control'), { fromRect: rangeFromRect });
+      const chips = container.querySelector('#stat-metric-chips');
+      if (chips) {
+        chips.scrollLeft = state.chipScroll;
+        // Gewählten Chip ganz zeigen, falls er angeschnitten ist
+        const box = chips.getBoundingClientRect();
+        const active = chips.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+        if (active.right > box.right) chips.scrollLeft += active.right - box.right;
+        else if (active.left < box.left) chips.scrollLeft -= box.left - active.left;
+      }
     },
 
     // Events anhängen. `repaint({ rangeFromRect })` zeichnet die Seite neu.
     wire(container, repaint) {
       wireChartSelection(container);
+      const chips = container.querySelector('#stat-metric-chips');
+      chips?.addEventListener('scroll', () => {
+        state.chipScroll = chips.scrollLeft;
+      });
       container.querySelectorAll('#stat-metric-chips .metric-chip').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (state.metric === btn.dataset.metric) return;
