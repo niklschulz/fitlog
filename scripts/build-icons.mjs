@@ -18,8 +18,8 @@ const ACCENT = '#B5EB98';
 // nahtlos in die Scheiben über. Die kleinen Außenscheiben stehen frei daneben.
 const CY = 512;
 const PLATE = { x: 262, w: 120, h: 440, r: 36 }; // linke Innenscheibe
-const GRIP_H = 72; // Griffstärke
-const F = 28; // Hohlkehle am Übergang Griff/Scheibe
+const GRIP_H = 96; // Griffstärke
+const F = 12; // Hohlkehle am Übergang Griff/Scheibe
 const CAP = { x: 152, w: 90, h: 280, r: 36 }; // linke Außenscheibe
 
 const mirror = (x) => 1024 - x;
