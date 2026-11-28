@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Neues App-Icon)
+
+### Changed
+- Neues App-Icon: diagonale Hantel in `accent` auf flachem `base` statt Pixel-Hantel ([ADR 0049](decisions/0049-app-icon-hantel.md)). Griff und Innenscheiben gehen nahtlos ineinander über. Vollflächig ohne eingebackene Rundung, Manifest-Icons als `any maskable`. Erzeugt durch `scripts/build-icons.mjs`. iOS aktualisiert ein bereits hinzugefügtes Icon nicht von selbst (Entfernen + Neu-Hinzufügen). `CACHE_NAME` auf `fitlog-v294`.
+
 ## 2026-11-28 (Tabelle „Reps-Schätzung & 1RM“)
 
 ### Added

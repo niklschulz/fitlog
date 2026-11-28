@@ -115,7 +115,7 @@ Details zu Beziehungen und Lösch-Kaskaden: [ADR 0004](decisions/0004-loesch-kas
 
 ## Icon-Generierung
 
-Icons werden nicht mit einem Grafikprogramm erstellt, sondern durch ein kleines Node-Skript (kein ImageMagick/PIL auf dem Zielsystem verfügbar), das PNG-Bytes direkt über Node's eingebautes `zlib` erzeugt (manueller PNG-Chunk-Writer + CRC32). Das Skript selbst ist nicht Teil des Repos (liegt im Scratchpad der Session, in der es erstellt wurde) — bei Bedarf neu erstellen oder Icons durch ein reguläres Grafikprogramm ersetzen.
+Das Icon (Hantel, um 45° gedreht, `accent` auf flachem `base`) entsteht parametrisch in [`scripts/build-icons.mjs`](../scripts/build-icons.mjs): Das Skript schreibt die Vektorquelle `scripts/icon.svg` und rendert daraus `icons/icon-512.png`, `icon-192.png` und `apple-touch-icon.png` (Playwright/Chromium, kein Teil von `package.json`). Innenscheiben und Griff sind eine einzige Kontur, der Griff geht über Hohlkehlen nahtlos in die Scheiben über; die kleinen Außenscheiben stehen frei daneben. Die PNGs sind vollflächig quadratisch ohne eingebackene Rundung (iOS und Android maskieren selbst), das Zeichen liegt innerhalb der Maskable-Sicherheitszone, deshalb `purpose: "any maskable"` im Manifest. Details und Begründung: [ADR 0049](decisions/0049-app-icon-hantel.md).
 
 ## Nicht-funktionale Anforderungen
 
