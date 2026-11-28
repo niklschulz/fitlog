@@ -41,15 +41,6 @@ function formatDate(dateStr, { weekday = false } = {}) {
 const detailSpan = (text) => ` <span class="text-muted text-body font-normal">(${escapeHtml(text)})</span>`;
 const CHART_METRICS = [
   {
-    key: 'maxWeight',
-    label: 'Maximales Gewicht',
-    unit: 'kg',
-    series: computeMaxWeightSeries,
-    detail: (p) => (p.reps ? detailSpan(`x${p.reps}`) : ''),
-    minStep: 0,
-    format: (n) => formatNumber(n),
-  },
-  {
     key: 'oneRm',
     label: '1RM',
     unit: 'kg',
@@ -57,15 +48,6 @@ const CHART_METRICS = [
     detail: () => '',
     minStep: 1,
     format: (n) => formatOneRm(n),
-  },
-  {
-    key: 'maxReps',
-    label: 'Maximale Reps',
-    unit: 'Reps',
-    series: computeMaxRepsSeries,
-    detail: (p) => detailSpan(`${formatNumber(p.weight)} kg`),
-    minStep: 1,
-    format: (n) => formatNumber(n),
   },
   {
     key: 'volume',
@@ -77,6 +59,24 @@ const CHART_METRICS = [
     // Schritte ab 100
     tickLabel: formatVolumeTick,
     minStepFor: (domainMax) => (domainMax >= 1000 ? 100 : 1),
+    format: (n) => formatNumber(n),
+  },
+  {
+    key: 'maxWeight',
+    label: 'Gewicht',
+    unit: 'kg',
+    series: computeMaxWeightSeries,
+    detail: (p) => (p.reps ? detailSpan(`x${p.reps}`) : ''),
+    minStep: 0,
+    format: (n) => formatNumber(n),
+  },
+  {
+    key: 'maxReps',
+    label: 'Reps',
+    unit: 'Reps',
+    series: computeMaxRepsSeries,
+    detail: (p) => detailSpan(`${formatNumber(p.weight)} kg`),
+    minStep: 1,
     format: (n) => formatNumber(n),
   },
 ];
@@ -243,7 +243,7 @@ export function createStatsPanel() {
     renderHtml(history) {
       chartView = null;
       const bests = computePersonalBests(history, state.range, todayISODate());
-      const metric = CHART_METRICS.find((m) => m.key === state.metric) ?? CHART_METRICS[0];
+      const metric = CHART_METRICS.find((m) => m.key === state.metric);
       const series = metric.series(history, state.range, todayISODate());
       return `
         <div class="flex justify-end">${renderRangeControl('stat-range-control', state.range)}</div>

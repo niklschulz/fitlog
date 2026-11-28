@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Namen und Reihenfolge der Statistik-Chips)
+
+### Changed
+- Übungs-Statistik: „Maximales Gewicht“ heißt jetzt **Gewicht**, „Maximale Reps“ **Reps**. Neue Reihenfolge der Chips: 1RM, Volumen, Gewicht, Reps; beim Öffnen bleibt „Gewicht“ gewählt. `CACHE_NAME` auf `fitlog-v286`.
+
 ## 2026-11-28 (Volumen-Chip pro Trainingstag)
 
 ### Changed

@@ -40,3 +40,8 @@ Neuer Chip **1RM** (`computeOneRmSeries()` in `js/exerciseStats.js`): Wert je Tr
 ## Nachtrag 2026-11-28: vierte Größe „Volumen“
 
 `CHART_METRICS` liegt inzwischen in `js/exerciseStatsPanel.js`. Der Chip „Volumen“ zeigt die Volumensumme je Trainingstag, s. [ADR 0047](0047-volumen-chip-pro-trainingstag.md).
+
+## Nachtrag 2026-11-28: Namen und Reihenfolge der Chips
+
+Auf Nutzer-Wunsch heißen die Chips „Maximales Gewicht“ und „Maximale Reps“ jetzt **Gewicht** und **Reps**. Neue Reihenfolge: 1RM, Volumen, Gewicht, Reps. Beim Öffnen bleibt „Gewicht“ gewählt. Berechnung unverändert.
+
