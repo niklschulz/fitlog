@@ -19,6 +19,7 @@ import {
   BTN_SECONDARY,
   CARD,
 } from '../utils.js';
+import { createStatsPanel } from '../exerciseStatsPanel.js';
 import { openNoteSheet, unmountNoteSheet } from '../noteSheet.js';
 import { openPlateSheet, unmountPlateSheet } from '../plateSheet.js';
 import { formatDate } from '../dates.js';
@@ -57,6 +58,10 @@ let renderEpoch = 0;
 // Parameter, da renderSetContent() von beiden Reitern aus aufgerufen wird.
 let prs = new Map();
 
+// Statistik-Reiter: gemeinsames Panel (js/exerciseStatsPanel.js) mit eigenem
+// Zustand (Zeitraum/Größe), startet bei jedem Öffnen der Seite neu.
+const statsPanel = createStatsPanel();
+
 // `container` ist die Seiten-Ebene (s. js/swipeBack.js, ADR 0039), nicht der
 // Container der Übersicht. `refreshUnder` zeichnet die Übersicht beim
 // Zurückwischen in place neu.
@@ -70,6 +75,7 @@ export async function render(container, { entryId, onBack: onBackCallback, onOpe
   state.entryId = entryId;
   state.activeTab = 'today';
   state.selectedSetId = null;
+  statsPanel.reset();
   await paint();
 }
 
@@ -99,7 +105,7 @@ export function refresh() {
 
 // `indicatorFromRect` s. Kommentar bei statistics.js's paint() - dieselbe
 // Begründung gilt hier für den Reiter-Wechsel Heute/Verlauf/Statistik.
-async function paint(indicatorFromRect = null) {
+async function paint(indicatorFromRect = null, { rangeFromRect = null } = {}) {
   const myEpoch = renderEpoch;
   const entry = await db.workoutExercises.get(state.entryId);
   if (myEpoch !== renderEpoch) return;
@@ -142,31 +148,34 @@ async function paint(indicatorFromRect = null) {
     formReps = lastSet ? lastSet.reps : '';
   }
 
-  const history = state.activeTab === 'history' ? await getExerciseSetHistory(entry.exerciseId) : [];
+  const history = state.activeTab === 'today' ? [] : await getExerciseSetHistory(entry.exerciseId);
   // PR-Markierungen (s. ADR 0025) - im Tages- und Verlauf-Reiter.
   prs = state.activeTab === 'stats' ? new Map() : await getPRsForExercises([entry.exerciseId]);
 
   const html = `
     <div class="py-4 flex flex-col gap-4">
       ${renderHeader(exerciseName)}
-      ${renderSegmentedControl(
-        [
-          { key: 'today', label: workout?.date ? formatShortDate(workout.date) : '' },
-          { key: 'history', label: 'Verlauf' },
-          { key: 'stats', label: 'Statistik' },
-        ],
-        state.activeTab
-      )}
+      <div id="detail-tabs">
+        ${renderSegmentedControl(
+          [
+            { key: 'today', label: workout?.date ? formatShortDate(workout.date) : '' },
+            { key: 'history', label: 'Verlauf' },
+            { key: 'stats', label: 'Statistik' },
+          ],
+          state.activeTab
+        )}
+      </div>
       ${state.activeTab === 'today' ? renderTodayTab(todaySets, formWeight, formReps, routineLabel, entry.note, exercise?.note) : ''}
       ${state.activeTab === 'history' ? renderHistoryTab(history) : ''}
-      ${state.activeTab === 'stats' ? renderStatsTab() : ''}
+      ${state.activeTab === 'stats' ? statsPanel.renderHtml(history) : ''}
     </div>
   `;
 
   if (myEpoch !== renderEpoch) return;
 
   currentContainer.innerHTML = html;
-  positionSegmentedIndicator(currentContainer, { fromRect: indicatorFromRect });
+  positionSegmentedIndicator(currentContainer.querySelector('#detail-tabs'), { fromRect: indicatorFromRect });
+  if (state.activeTab === 'stats') statsPanel.position(currentContainer, { rangeFromRect });
   wireEvents();
 }
 
@@ -329,10 +338,6 @@ function renderHistoryTab(history, prsMap = prs, showNotes = true) {
   `;
 }
 
-function renderStatsTab() {
-  return `<p class="text-body text-muted text-center py-12">Statistik folgt.</p>`;
-}
-
 function wireEvents() {
   // Zurück-Pfeil mit derselben Schiebe-Animation wie die Wisch-Geste.
   currentContainer.querySelector('#detail-back-btn')?.addEventListener('click', () => {
@@ -343,10 +348,12 @@ function wireEvents() {
     if (state.exerciseId) onOpenInfo?.(state.exerciseId);
   });
 
-  currentContainer.querySelectorAll('.segmented-tab').forEach((btn) => {
+  statsPanel.wire(currentContainer, ({ rangeFromRect = null }) => paint(null, { rangeFromRect }));
+
+  currentContainer.querySelectorAll('#detail-tabs .segmented-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (state.activeTab === btn.dataset.tab) return;
-      const fromRect = measureSegmentedIndicatorRect(currentContainer);
+      const fromRect = measureSegmentedIndicatorRect(currentContainer.querySelector('#detail-tabs'));
       state.activeTab = btn.dataset.tab;
       // Auswahl wird beim Reiter-Wechsel verworfen (Testkonzept Fall 26) -
       // sonst könnte man z. B. über "Verlauf" navigieren und mit einer

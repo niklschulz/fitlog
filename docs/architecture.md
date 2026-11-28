@@ -37,6 +37,7 @@ fitlog/
 │   ├── exerciseInfo.js    Übungs-Infos (primäre/sekundäre Muskeln), eine Quelle für Übungs-Detail-Sheet
 │   │                       und Info-Reiter der Statistik-Übungs-Seite
 │   ├── exerciseStats.js   Reine Berechnungen für eine Übung (Zeitraum, persönliche Bestwerte, Maximalgewicht je Tag), ohne DOM/Dexie
+│   ├── exerciseStatsPanel.js   Statistik-Panel einer Übung (Zeitraum, Diagramm, Bestwerte), geteilt von Statistik-Übungsseite und Workout-Übungsseite
 │   ├── lineChart.js       Gemeinsame Liniendiagramm-Bausteine (Y-Achse, Zeit-Achse, Labels, Markup), ohne DOM/Dexie, s. ADR 0043
 │   ├── swipeBack.js       Seiten-Ebene `#page-layer` und Wisch-Zurück-Geste für Unterseiten, s. ADR 0037-0039
 │   ├── reorder.js         Umsortieren per Gedrückthalten + Verschieben (Pointer Events,

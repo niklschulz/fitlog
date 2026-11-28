@@ -2,6 +2,14 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Statistik-Reiter der Workout-Übungsseite)
+
+### Added
+- Workout-Übungsseite, Reiter „Statistik“: zeigt jetzt dieselben Statistiken wie die Übungsseite im Statistik-Tab (Zeitraum 3M/1J/Max, Verlaufsdiagramm für Maximales Gewicht, 1RM und Maximale Reps, persönliche Bestwerte) statt des Platzhalters „Statistik folgt.“. Heute eingetragene Sätze fließen beim Reiter-Wechsel sofort ein.
+
+### Changed
+- Die Statistik-Darstellung ist aus `js/views/statistics-exercise-detail.js` in das gemeinsame Modul `js/exerciseStatsPanel.js` (`createStatsPanel()`) ausgelagert; beide Seiten halten eine eigene Instanz, Zeitraum und Größe sind also je Seite unabhängig und starten bei jedem Öffnen auf 3M / Maximales Gewicht. Die Reiter der Workout-Übungsseite sind in `#detail-tabs` gekapselt, damit die Zeitraum-Auswahl nicht mit den Reitern kollidiert. `CACHE_NAME` auf `fitlog-v283`, neues Modul in der App-Shell.
+
 ## 2026-11-14 (Fix: Stangengewicht 0 kg im Scheiben-Rechner)
 
 ### Fixed
