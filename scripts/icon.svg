@@ -1,13 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="46%" r="70%">
-      <stop offset="0" stop-color="#252525"/><stop offset="1" stop-color="#121212"/>
-    </radialGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <g transform="translate(512 512) scale(0.76) translate(-512 -512) translate(315.1 704.5)" fill="none" stroke="#B5EB98" stroke-width="108" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M0.0 0.0 L385.0 -385.0 L620.0 -150.0"/>
-    <path d="M-226.3 0.0 L-76.3 -150.0"/>
-    <path d="M226.3 0.0 L376.3 -150.0"/>
+  <rect width="1024" height="1024" fill="#121212"/>
+  <g fill="#B5EB98" transform="rotate(-45 512 512)">
+    <rect x="152" y="372" width="90" height="280" rx="36"/>
+    <path d="M298 292 H346 A36 36 0 0 1 382 328 V448 A28 28 0 0 0 410 476 H614 A28 28 0 0 0 642 448 V328 A36 36 0 0 1 678 292 H726 A36 36 0 0 1 762 328 V696 A36 36 0 0 1 726 732 H678 A36 36 0 0 1 642 696 V576 A28 28 0 0 0 614 548 H410 A28 28 0 0 0 382 576 V696 A36 36 0 0 1 346 732 H298 A36 36 0 0 1 262 696 V328 A36 36 0 0 1 298 292 Z"/>
+    <rect x="782" y="372" width="90" height="280" rx="36"/>
   </g>
 </svg>

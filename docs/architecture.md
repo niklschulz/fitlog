@@ -115,7 +115,7 @@ Details zu Beziehungen und Lösch-Kaskaden: [ADR 0004](decisions/0004-loesch-kas
 
 ## Icon-Generierung
 
-Das Icon (drei aufsteigende 45°-Striche, der mittlere läuft in einen Gipfel aus) entsteht parametrisch in [`scripts/build-icons.mjs`](../scripts/build-icons.mjs): Das Skript schreibt die Vektorquelle `scripts/icon.svg` und rendert daraus `icons/icon-512.png`, `icon-192.png` und `apple-touch-icon.png` (Playwright/Chromium, kein Teil von `package.json`). Alle Striche haben dieselbe Stärke und Lücke; das Skript bricht ab, wenn die Lücke unter dem Abstieg zu klein würde. Die PNGs sind vollflächig quadratisch ohne eingebackene Rundung (iOS und Android maskieren selbst), das Zeichen liegt innerhalb der Maskable-Sicherheitszone, deshalb `purpose: "any maskable"` im Manifest. Hintergrund `base`/`surface`, Zeichen `accent`, s. [ADR 0049](decisions/0049-app-icon-gipfelzeichen.md).
+Das Icon (Hantel, um 45° gedreht, `accent` auf flachem `base`) entsteht parametrisch in [`scripts/build-icons.mjs`](../scripts/build-icons.mjs): Das Skript schreibt die Vektorquelle `scripts/icon.svg` und rendert daraus `icons/icon-512.png`, `icon-192.png` und `apple-touch-icon.png` (Playwright/Chromium, kein Teil von `package.json`). Innenscheiben und Griff sind eine einzige Kontur, der Griff geht über Hohlkehlen nahtlos in die Scheiben über; die kleinen Außenscheiben stehen frei daneben. Die PNGs sind vollflächig quadratisch ohne eingebackene Rundung (iOS und Android maskieren selbst), das Zeichen liegt innerhalb der Maskable-Sicherheitszone, deshalb `purpose: "any maskable"` im Manifest. Details und Begründung: [ADR 0049](decisions/0049-app-icon-hantel.md).
 
 ## Nicht-funktionale Anforderungen
 
