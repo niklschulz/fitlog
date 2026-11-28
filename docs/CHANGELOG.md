@@ -2,6 +2,17 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Dauerhafter Speicher, Reiter-Markierung, Aufräumen)
+
+### Added
+- Die App bittet beim Start den Browser, die lokalen Daten dauerhaft zu behalten (`navigator.storage.persist()`). Ob die Bitte gewährt wird, entscheidet der Browser; das Backup per Export ersetzt sie nicht.
+
+### Fixed
+- Die Markierung der Reiter (Segmented Control) saß nach einer Größenänderung des Fensters versetzt. Sie wird jetzt neu ausgerichtet.
+
+### Changed
+- `fake-indexeddb` (nur Tests) auf 6.2.8. `CACHE_NAME` auf `fitlog-v288`.
+
 ## 2026-11-28 (Fix: negative Y-Achse, veraltete Doku)
 
 ### Fixed

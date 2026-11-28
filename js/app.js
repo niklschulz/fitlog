@@ -1,4 +1,5 @@
 import { db, seedBuiltinExercises } from './db.js';
+import { realignSegmentedIndicators } from './utils.js';
 import * as workout from './views/workout.js';
 import * as statistics from './views/statistics.js';
 import * as profile from './views/profile.js';
@@ -128,13 +129,30 @@ navButtons.forEach((btn) => {
   btn.addEventListener('click', () => showView(btn.dataset.view));
 });
 
-// Fenstergröße kann sich ändern (z. B. Bildschirmdrehung) - Indikator ohne
-// Animation neu ausrichten, kein "Nachziehen" bei einer reinen
-// Layout-Anpassung.
+// Fenstergröße kann sich ändern (z. B. Bildschirmdrehung) - Indikatoren (Nav
+// und Segmented Controls) ohne Animation neu ausrichten, kein "Nachziehen" bei
+// einer reinen Layout-Anpassung.
 window.addEventListener('resize', () => {
   const activeBtn = document.querySelector('.nav-btn.active');
   if (activeBtn) moveNavIndicator(activeBtn, { animate: false });
+  realignSegmentedIndicators();
 });
+
+// Browser bitten, die lokalen Daten (IndexedDB, einzige Datenquelle) nicht von
+// sich aus zu löschen, etwa bei Speicherknappheit. Nur eine Anfrage: Ob sie
+// gewährt wird, entscheidet der Browser. Gegen manuelles Löschen der
+// Website-Daten oder Geräteverlust hilft sie nicht (dafür der Export im
+// Profil-Tab). Bei jedem Start, solange noch nicht gewährt.
+async function requestPersistentStorage() {
+  try {
+    if (!navigator.storage?.persist || (await navigator.storage.persisted())) return;
+    await navigator.storage.persist();
+  } catch (err) {
+    console.warn('Fitlog: Dauerhafter Speicher konnte nicht angefragt werden', err);
+  }
+}
+
+requestPersistentStorage();
 
 db.open()
   // Standard-Übungen (s. ADR 0021) müssen vor dem ersten Rendern vorhanden

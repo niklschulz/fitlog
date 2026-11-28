@@ -274,6 +274,26 @@ export function renderRangeControl(id, activeKey) {
   return `<div id="${id}" class="w-36 shrink-0">${renderSegmentedControl(RANGE_TABS, activeKey)}</div>`;
 }
 
+// Indikator einer `.segmented-control` ohne Animation unter das aktive Segment
+// setzen. Unsichtbare Controls (Breite 0) bleiben unverändert.
+function placeSegmentedIndicator(wrapper) {
+  const indicator = wrapper?.querySelector('.segmented-control-indicator');
+  const activeBtn = wrapper?.querySelector('.segmented-tab[data-active="true"]');
+  if (!indicator || !activeBtn) return;
+  const wrapperRect = wrapper.getBoundingClientRect();
+  if (wrapperRect.width === 0) return;
+  const btnRect = activeBtn.getBoundingClientRect();
+  indicator.style.left = `${btnRect.left - wrapperRect.left}px`;
+  indicator.style.width = `${btnRect.width}px`;
+}
+
+// Alle sichtbaren Segmented Controls neu ausrichten, z. B. nach einer
+// Größenänderung des Fensters (s. app.js): Position und Breite stehen als
+// Pixelwerte am Element und wandern nicht von selbst mit.
+export function realignSegmentedIndicators() {
+  document.querySelectorAll('.segmented-control').forEach(placeSegmentedIndicator);
+}
+
 export function measureSegmentedIndicatorRect(container) {
   const wrapper = container.querySelector('.segmented-control');
   const indicator = wrapper?.querySelector('.segmented-control-indicator');
@@ -309,16 +329,7 @@ export function positionSegmentedIndicator(container, { fromRect = null } = {}) 
   // daher schon synchron korrekt): Sonst fehlt dem Indikator bis zum nächsten
   // Frame Position und Breite, und ein in dieser Lücke geklontes Abbild der
   // Seite (Zurückwischen, js/swipeBack.js) zeigt die Hinterlegung nicht.
-  const place = () => {
-    const wrapper = container.querySelector('.segmented-control');
-    const indicator = wrapper?.querySelector('.segmented-control-indicator');
-    const activeBtn = wrapper?.querySelector('.segmented-tab[data-active="true"]');
-    if (!wrapper || !indicator || !activeBtn) return;
-    const wrapperRect = wrapper.getBoundingClientRect();
-    const btnRect = activeBtn.getBoundingClientRect();
-    indicator.style.left = `${btnRect.left - wrapperRect.left}px`;
-    indicator.style.width = `${btnRect.width}px`;
-  };
+  const place = () => placeSegmentedIndicator(container.querySelector('.segmented-control'));
   place();
 
   requestAnimationFrame(() => {
