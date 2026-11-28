@@ -2,6 +2,14 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-28 (Datenbank-Index, Update-Prüfung ohne Verbindung)
+
+### Changed
+- Datenbank-Schema Version 6: kombinierter Index `[workoutId+exerciseId]` auf `sets` und `workoutExercises`. Die Datensätze bleiben unverändert, der Index wird beim ersten Start einmalig angelegt. Backups sind davon nicht betroffen. Test in `tests/db-migration.test.js`.
+
+### Fixed
+- Scheitert die Prüfung auf eine neue App-Version (z. B. offline), gibt es keinen unbehandelten Fehler mehr in der Konsole. `CACHE_NAME` auf `fitlog-v289`.
+
 ## 2026-11-28 (Dauerhafter Speicher, Reiter-Markierung, Aufräumen)
 
 ### Added

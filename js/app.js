@@ -170,13 +170,17 @@ db.open()
   });
 
 if ('serviceWorker' in navigator) {
+  // Ohne Verbindung scheitert die Update-Prüfung - im Offline-Betrieb normal,
+  // der nächste Start bzw. das nächste Sichtbarwerden prüft erneut.
+  const checkForUpdate = (registration) => registration?.update().catch(() => {});
+
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js')
       .then((registration) => {
         // iOS-Standalone-PWAs prüfen von sich aus viel seltener auf Updates
         // als ein normaler Safari-Tab – bei jedem Start explizit erzwingen.
-        registration.update();
+        checkForUpdate(registration);
       })
       .catch((err) => {
         console.error('Fitlog: Service Worker Registrierung fehlgeschlagen', err);
@@ -192,7 +196,7 @@ if ('serviceWorker' in navigator) {
   // beim nächsten Wechsel in den Hintergrund nachgeholt (s. unten).
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      navigator.serviceWorker.getRegistration().then((registration) => registration?.update());
+      navigator.serviceWorker.getRegistration().then(checkForUpdate);
     } else if (pendingReloadAfterUpdate) {
       reloadNow();
     }

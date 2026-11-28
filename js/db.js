@@ -82,6 +82,19 @@ db.version(5).stores({
   workoutExercises: 'id, workoutId, exerciseId, order, sourceRoutineId, startedAt, createdAt, updatedAt',
 });
 
+// v6: kombinierter Index `[workoutId+exerciseId]` für die Abfragen "Sätze bzw.
+// Roster-Eintrag einer Übung an einem Tag" (Übungs-Detailseite, addExercises-/
+// Satz-Funktionen) - ohne ihn filtert Dexie nach nur einem Index nach und warnt
+// in der Konsole. Reine Index-Ergänzung, an den Datensätzen ändert sich nichts.
+db.version(6).stores({
+  exercises: 'id, name, *primaryMuscleIds, *secondaryMuscleIds, isBuiltin, createdAt, updatedAt',
+  routines: 'id, name, createdAt, updatedAt',
+  routineExercises: 'id, routineId, exerciseId, order',
+  workouts: 'id, routineId, date, createdAt, updatedAt',
+  sets: 'id, workoutId, exerciseId, [workoutId+exerciseId], createdAt, updatedAt',
+  workoutExercises: 'id, workoutId, exerciseId, [workoutId+exerciseId], order, sourceRoutineId, startedAt, createdAt, updatedAt',
+});
+
 export function generateId() {
   return crypto.randomUUID();
 }

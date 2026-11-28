@@ -85,7 +85,7 @@ Das Übungs-Sheet geht für sein Suchfeld noch einen Schritt weiter (s. design-s
 
 ## Datenmodell
 
-Sechs Dexie-Tabellen (Schema-Version 5), alle mit UUID-`id` (Ausnahme: Standard-Übungen, s. u., haben stabile Slug-IDs statt UUID):
+Sechs Dexie-Tabellen (Schema-Version 6), alle mit UUID-`id` (Ausnahme: Standard-Übungen, s. u., haben stabile Slug-IDs statt UUID):
 
 - **exercises** — `id, name, primaryMuscleIds (Array, multiEntry-Index), secondaryMuscleIds (Array, multiEntry-Index), isBuiltin (nullable), createdAt, updatedAt`; optional `note` (dauerhafte Notiz zur Übung, nicht indiziert, s. [ADR 0036](decisions/0036-notiz-zur-uebung.md)). Muskel-Zuordnung seit Schema-Version 3 ([ADR 0013](decisions/0013-uebung-muskel-verknuepfung.md)) — beide IDs stammen aus der festen `MUSCLE_GROUPS`-Liste (s. u.), keine eigene Verknüpfungstabelle (keine Zusatzdaten pro Zuordnung nötig). `createExercise()`/`updateExercise()` validieren gegen die feste Liste; `updateExercise()` lässt eine bestehende Zuordnung unangetastet, wenn kein `muscleAssignment`-Argument übergeben wird (reines Umbenennen). Bestehende, vor Version 3 angelegte Übungen haben beide Felder `undefined`, keine automatische Migration. `isBuiltin: true` seit Schema-Version 4 ([ADR 0021](decisions/0021-standard-uebungen.md)) markiert eine mit der App ausgelieferte, vom Nutzer nicht veränderbare Standard-Übung — `updateExercise()`/`deleteExercise()` lehnen sie ab, das Übungs-Detail-Sheet zeigt für sie im "⋮"-Kontextmenü nur den Notiz-Eintrag (seit ADR 0036, vorher blendete es das Menü komplett aus). Feste Liste `BUILTIN_EXERCISES` + idempotenter `seedBuiltinExercises()`, beide in `js/db.js`, läuft bei jedem App-Start. Seit Schema-Version 5 ([ADR 0022](decisions/0022-mehrere-primaere-muskeln.md)) ist `primaryMuscleIds` (vorher `primaryMuscleId`, ein einzelner nullable Wert) ein Array wie `secondaryMuscleIds` — eine Übung kann mehrere primäre Muskeln haben; bestehende, vor Version 5 angelegte Übungen behalten ihr altes `primaryMuscleId`-Feld ungenutzt in der DB, keine Migration
 - **routines** — `id, name, createdAt, updatedAt`
@@ -93,6 +93,8 @@ Sechs Dexie-Tabellen (Schema-Version 5), alle mit UUID-`id` (Ausnahme: Standard-
 - **workouts** — `id, routineId (nullable), date ('YYYY-MM-DD'), createdAt, updatedAt`. Höchstens ein Workout pro Kalendertag (`date`), unabhängig davon ob Vergangenheit/Gegenwart/Zukunft. Kein `startedAt`/`finishedAt` mehr — kein Konzept von "Training beenden", jeder Tag bleibt dauerhaft bearbeitbar. Begründung: [ADR 0007](decisions/0007-workout-tab-tagesbasiertes-modell.md)
 - **workoutExercises** — welche Übungen zu einem konkreten Workout gehören, unabhängig davon ob schon Sätze existieren: `id, workoutId, exerciseId, order, sourceRoutineId (nullable), startedAt (nullable), createdAt, updatedAt`. `startedAt` wird einmalig beim ersten Satz für diese Übung gesetzt und beim Löschen des letzten Satzes (`deleteSet()`) wieder auf `null` zurückgesetzt — Grundlage der dynamischen Sortierung (begonnene Übungen zuerst nach Startzeitpunkt, dann unbegonnene nach `order`). `sourceRoutineId` unterscheidet routinen-stammende (werden bei Routine-Wechsel/-Entfernen aufgeräumt, solange unbegonnen) von manuell hinzugefügten Übungen (`null`, bleiben davon unberührt — s. `addExercisesToWorkout()`, Übungs-Sheet im Workout-Tab, [ADR 0011](decisions/0011-uebungs-sheet-bottom-sheet-extraktion.md))
 - **sets** — `id, workoutId, exerciseId, weight, reps, createdAt, updatedAt`. Nachträgliches Bearbeiten (`updateSet`) ist über die Übungs-Detailseite wieder möglich — [ADR 0007](decisions/0007-workout-tab-tagesbasiertes-modell.md) hatte das noch als Konsequenz des Verlauf-Wegfalls ausgeschlossen, [ADR 0010](decisions/0010-uebungs-detailseite.md) führt es wieder ein
+
+`sets` und `workoutExercises` haben zusätzlich den kombinierten Index `[workoutId+exerciseId]` (seit Schema-Version 6).
 
 Details zu Beziehungen und Lösch-Kaskaden: [ADR 0004](decisions/0004-loesch-kaskaden.md) (Grundregeln) und [ADR 0007](decisions/0007-workout-tab-tagesbasiertes-modell.md) (Erweiterung um `workoutExercises`).
 
@@ -167,6 +169,7 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 - `db.test.js` — heikle Funktionen in `js/db.js` (Löschkaskaden, Routine-Wechsel, Tages-Workout-Eindeutigkeit, Notizen)
 - `backup.test.js` — Export/Import (Round-Trip, Validierung, Import schlägt fehl ohne den Bestand zu ändern)
 - `pr.test.js` — PR-Berechnung (`js/pr.js`)
+- `db-migration.test.js` — Schema-Upgrade auf Version 6 ohne Datenverlust
 - `exerciseStats.test.js` — Zeitraum, persönliche Bestwerte und Maximalgewicht-Serie (`js/exerciseStats.js`)
 - `weeklyVolume.test.js` — Wochenvolumen, gleitender Durchschnitt und Wochen-Achse (`js/weeklyVolume.js`)
 - `lineChart.test.js` — Achsen, Labels, Zeit-Achse, Punkt-Auswahl (`js/lineChart.js`)
