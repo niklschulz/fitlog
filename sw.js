@@ -1,6 +1,9 @@
 // App-Shell-Caching für vollständige Offline-Nutzung (s. Konzept Abschnitt 6).
 // Cache-Name bei Änderungen an der Datei-Liste hochzählen, damit Clients aktualisieren.
-const CACHE_NAME = 'fitlog-v294';
+const CACHE_NAME = 'fitlog-v295';
+// Cache Storage gilt je Origin, nicht je App: Beim Aufräumen nur Caches mit
+// diesem Präfix anfassen, alle anderen können fremden Apps gehören.
+const CACHE_PREFIX = 'fitlog-';
 
 const APP_SHELL = [
   './',
@@ -67,7 +70,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
       )
       .then(() => self.clients.claim())
   );

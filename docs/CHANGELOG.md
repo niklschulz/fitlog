@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-11-29 (Fix: fremde Offline-Caches bleiben erhalten)
+
+### Fixed
+- Beim Update löschte der Service Worker jeden Cache außer dem aktuellen, also auch die anderer Apps unter derselben Adresse. Jetzt entfernt er nur veraltete Caches mit dem Präfix `fitlog-`. `CACHE_NAME` auf `fitlog-v295`.
+
 ## 2026-11-28 (Neues App-Icon)
 
 ### Changed

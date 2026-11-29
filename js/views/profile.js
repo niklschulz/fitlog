@@ -65,7 +65,7 @@ function paint() {
 
 // App-Name + Version unten im Profil-Tab. Die Version ist der Name des
 // aktuellen Service-Worker-Caches (`CACHE_NAME` in sw.js, z. B. `fitlog-v247`):
-// der SW löscht beim Aktivieren alle anderen Caches, hier steht also immer die
+// der SW löscht beim Aktivieren alle anderen Fitlog-Caches, hier steht also immer die
 // Fassung, die der SW tatsächlich ausliefert - so lässt sich prüfen, ob er die
 // neueste schon geholt hat. Ohne SW/Cache-API (z. B. unsicherer Kontext) bleibt
 // nur der App-Name stehen.
