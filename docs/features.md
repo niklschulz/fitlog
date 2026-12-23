@@ -54,12 +54,12 @@ Zeitraum-Auswahl 3M/1J/Max, Diagramm-Karte (1RM, Volumen, Gewicht, Reps), persö
 Ersetzt seit [ADR 0018](decisions/0018-uebungen-tab-entfernt.md) den bisherigen eigenständigen Übungen-Tab an derselben Position in der Bottom-Nav. Übungen anlegen/bearbeiten/löschen läuft seitdem ausschließlich über das Workout-Tab (Neue-Übung-Sheet bzw. Übungs-Detail-Sheet, s. oben) und perspektivisch über die noch zu bauende Übungs-Verwaltung innerhalb der Routinen (s. "Vorgemerkte, noch nicht spezifizierte Erweiterungen"). Kopfzeile `<h1 class="text-screen-title">Statistik</h1>` nach demselben Muster wie jeder andere Haupt-Tab, darunter eine Reiter-Zeile (Segmented Control, s. design-system.md) mit den Reitern **"Übersicht"** und **"Übungen"**. Nicht zu verwechseln mit dem gleichnamigen, ebenfalls noch leeren "Statistik"-Reiter auf der Übungs-Detailseite (Segmented Control, s. oben) — zwei unabhängige Bereiche, die künftig unterschiedliche Inhalte bekommen (dieser Tab übergreifend, der Reiter je Übung).
 
 #### Reiter "Übersicht" — Workouts
-Zähler-Zeile (`text-kpi`) mit **Diese Woche** (als Ziel-Fraktion, z. B. "1/5"), **Dieser Monat**, **Vorheriger Monat**, darunter eine Zeile mit gezeigtem Zeitraum (links) und Schalter **3M/1J** (rechts), darunter ein Balkendiagramm, s. [ADR 0050](decisions/0050-workouts-diagramm-wochen-und-monate.md).
+Zähler-Zeile (`text-kpi`) mit **Diese Woche** (als Ziel-Fraktion, z. B. "1/5"), **Dieser Monat**, **Vorheriger Monat**, darunter eine Zeile mit dem Schalter **3M/1J** (rechts, in 1J links daneben der Jahreswechsel), darunter ein Balkendiagramm, s. [ADR 0050](decisions/0050-workouts-diagramm-wochen-und-monate.md).
 
-| Reiter | Ein Balken pro | Zeitraum | Zeile darüber |
+| Reiter | Ein Balken pro | Zeitraum | Zusätzlich |
 |---|---|---|---|
-| **3M** (Default) | Woche | letzte 12 Wochen inkl. laufender (`HISTORY_WEEKS` in `js/workoutCounts.js`) | "Letzte 12 Wochen" |
-| **1J** | Monat | Januar bis Dezember eines Kalenderjahres, Zahl über jedem Balken | Jahreswechsel (‹ 2026 ›) und Jahressumme |
+| **3M** (Default) | Woche | letzte 12 Wochen inkl. laufender (`HISTORY_WEEKS` in `js/workoutCounts.js`) | — |
+| **1J** | Monat | Januar bis Dezember eines Kalenderjahres | Jahreswechsel (‹ 2026 ›), Anzahl oben im Balken (bei sehr niedrigen Balken darüber) |
 
 Die laufende Woche bzw. der laufende Monat ist farblich hervorgehoben. 1J startet im laufenden Jahr; wählbar sind alle Jahre ab dem ersten Training. Zählt bewusst **Tage mit mindestens einem erfassten Satz** (`getTrainedDates()` in `js/db.js`), nicht rohe `workouts`-Datenbankzeilen — letztere entstehen bereits beim bloßen Wählen einer Routine oder Hinzufügen einer Übung zum Tages-Roster, auch ganz ohne einen einzigen geloggten Satz.
 

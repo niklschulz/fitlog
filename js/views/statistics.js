@@ -12,7 +12,7 @@ import { formatDate } from '../dates.js';
 import { escapeHtml, renderRangeControl, renderSegmentedControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, CARD, LIST_ROW, TEXTLINK_ACTION } from '../utils.js';
 import { buildYAxis, renderLineChart } from '../lineChart.js';
 import { isoWeekNumber, formatVolumeTick, computeVolumeChartStats, formatChangeSinceLabel, buildWeekAxis } from '../weeklyVolume.js';
-import { HISTORY_WEEKS, computeCounters, computeWeekBuckets, computeMonthBuckets, selectableYears, countTicks } from '../workoutCounts.js';
+import { computeCounters, computeWeekBuckets, computeMonthBuckets, selectableYears, countTicks } from '../workoutCounts.js';
 import { filterExercises } from '../exerciseFilter.js';
 import {
   renderExerciseSheetShell,
@@ -150,9 +150,13 @@ function renderCounterColumn(value, label, { goal, paddingClass = '' } = {}) {
 // Enden und wirkten weiterhin nicht bündig (Nutzer-Bugreport).
 // `bars`: { count, isCurrent, label, title }. `axisTitle`: Einheit der
 // X-Achse, einmal links statt unter jedem der zwölf schmalen Balken. `minMax`: Untergrenze
-// der Y-Achse (Wochenansicht: Wochenziel). `showValues`: Zahl über jedem
-// Balken (Monatsansicht - größere Werte, per Achse schlecht ablesbar, und am
-// Telefon gibt es keinen Tooltip).
+// der Y-Achse (Wochenansicht: Wochenziel). `showValues`: Zahl am oberen
+// Ende jedes Balkens (Monatsansicht - größere Werte, per Achse schlecht
+// ablesbar, und am Telefon gibt es keinen Tooltip); ist der Balken dafür zu
+// niedrig, steht sie darüber.
+// Ab dieser Balkenhöhe (in % der 160 px hohen Fläche) passt die Zahl hinein.
+const VALUE_INSIDE_MIN_PCT = 12;
+
 function renderBarChart(bars, { minMax = 1, showValues = false, axisTitle = '' } = {}) {
   const ticks = countTicks(Math.max(minMax, ...bars.map((b) => b.count)));
 
@@ -170,7 +174,9 @@ function renderBarChart(bars, { minMax = 1, showValues = false, axisTitle = '' }
             ${bars
               .map((b) => {
                 const heightPct = (b.count / ticks[0]) * 100;
-                const value = showValues && b.count > 0 ? `<span class="absolute bottom-full inset-x-0 text-center text-label text-muted">${b.count}</span>` : '';
+                const inside = heightPct >= VALUE_INSIDE_MIN_PCT;
+                const valuePosition = inside ? `top-0.5 ${b.isCurrent ? 'text-base' : 'text-ink'}` : 'bottom-full text-muted';
+                const value = showValues && b.count > 0 ? `<span class="absolute inset-x-0 text-center text-label ${valuePosition}">${b.count}</span>` : '';
                 return `<div class="relative flex-1 rounded-t-sm ${b.isCurrent ? 'bg-accent' : 'bg-accent-muted'}" style="height:${heightPct}%" title="${b.title}">${value}</div>`;
               })
               .join('')}
@@ -191,26 +197,23 @@ function renderBarChart(bars, { minMax = 1, showValues = false, axisTitle = '' }
 
 const YEAR_ARROW = 'tap-feedback w-9 h-11 flex items-center justify-center text-muted disabled:opacity-30';
 
-// Zeile zwischen Kennzahlen und Diagramm: links der gezeigte Zeitraum (in 1J
-// mit Jahreswechsel und Jahressumme), rechts der Schalter 3M/1J. Beide
-// Varianten sind gleich hoch, damit das Diagramm beim Umschalten nicht springt.
-function renderWorkoutControls(range, year, years, total) {
-  const period =
-    range === '3m'
-      ? `<span class="text-label uppercase text-muted">Letzte ${HISTORY_WEEKS} Wochen</span>`
-      : `<div class="flex items-center -ml-2">
+// Zeile zwischen Kennzahlen und Diagramm: links in 1J der Jahreswechsel, rechts
+// der Schalter 3M/1J. Beide Varianten sind gleich hoch, damit das Diagramm beim
+// Umschalten nicht springt.
+function renderWorkoutControls(range, year, years) {
+  const yearSwitch =
+    range === '1j'
+      ? `<div class="flex items-center -ml-2">
            <button type="button" data-year-step="-1" class="${YEAR_ARROW}" aria-label="Vorheriges Jahr" ${year <= years.min ? 'disabled' : ''}>${CHEVRON_LEFT_ICON}</button>
-           <div class="flex flex-col items-center min-w-[5.5rem]">
-             <span class="text-body text-ink">${year}</span>
-             <span class="text-label text-muted whitespace-nowrap">${total} ${total === 1 ? 'Workout' : 'Workouts'}</span>
-           </div>
+           <span class="text-body text-ink">${year}</span>
            <button type="button" data-year-step="1" class="${YEAR_ARROW}" aria-label="Nächstes Jahr" ${year >= years.max ? 'disabled' : ''}>${CHEVRON_ICON}</button>
-         </div>`;
+         </div>`
+      : '';
 
   return `
-    <div class="flex items-center justify-between gap-3 h-11">
-      ${period}
-      ${renderRangeControl('workout-range-control', range, WORKOUT_RANGE_TABS, 'w-24')}
+    <div class="flex items-center gap-3 h-11">
+      ${yearSwitch}
+      <div class="ml-auto">${renderRangeControl('workout-range-control', range, WORKOUT_RANGE_TABS, 'w-24')}</div>
     </div>
   `;
 }
@@ -223,7 +226,6 @@ function renderWorkoutSection(trainedDates, today) {
   const year = Math.min(Math.max(state.workoutYear ?? years.max, years.min), years.max);
 
   let chartHtml;
-  let total = 0;
   if (range === '3m') {
     const bars = computeWeekBuckets(trainedDates, today).map((b) => ({
       ...b,
@@ -237,7 +239,6 @@ function renderWorkoutSection(trainedDates, today) {
       label: formatDate(b.yearMonth, 'monthNarrow'),
       title: `${formatDate(b.yearMonth, 'monthYearLong')}: ${b.count}`,
     }));
-    total = bars.reduce((sum, b) => sum + b.count, 0);
     chartHtml = renderBarChart(bars, { showValues: true });
   }
 
@@ -251,7 +252,7 @@ function renderWorkoutSection(trainedDates, today) {
           ${renderCounterColumn(counters.lastMonthCount, 'Vorheriger Monat', { paddingClass: 'pl-4' })}
         </div>
         <div class="border-t border-divider"></div>
-        ${renderWorkoutControls(range, year, years, total)}
+        ${renderWorkoutControls(range, year, years)}
         ${chartHtml}
       </div>
     </div>
