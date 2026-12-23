@@ -150,14 +150,13 @@ function renderCounterColumn(value, label, { goal, paddingClass = '' } = {}) {
 // Enden und wirkten weiterhin nicht bündig (Nutzer-Bugreport).
 // `bars`: { count, isCurrent, label, title }. `axisTitle`: Einheit der
 // X-Achse, einmal links statt unter jedem der zwölf schmalen Balken. `minMax`: Untergrenze
-// der Y-Achse (Wochenansicht: Wochenziel). `showValues`: Zahl am oberen
-// Ende jedes Balkens (Monatsansicht - größere Werte, per Achse schlecht
-// ablesbar, und am Telefon gibt es keinen Tooltip); ist der Balken dafür zu
-// niedrig, steht sie darüber.
+// der Y-Achse (Wochenansicht: Wochenziel). Jeder Balken mit
+// Wert > 0 trägt seine Zahl am oberen Ende (per Achse schlecht ablesbar, und am
+// Telefon gibt es keinen Tooltip); ist er dafür zu niedrig, steht sie darüber.
 // Ab dieser Balkenhöhe (in % der 160 px hohen Fläche) passt die Zahl hinein.
 const VALUE_INSIDE_MIN_PCT = 12;
 
-function renderBarChart(bars, { minMax = 1, showValues = false, axisTitle = '' } = {}) {
+function renderBarChart(bars, { minMax = 1, axisTitle = '' } = {}) {
   const ticks = countTicks(Math.max(minMax, ...bars.map((b) => b.count)));
 
   return `
@@ -176,7 +175,7 @@ function renderBarChart(bars, { minMax = 1, showValues = false, axisTitle = '' }
                 const heightPct = (b.count / ticks[0]) * 100;
                 const inside = heightPct >= VALUE_INSIDE_MIN_PCT;
                 const valuePosition = inside ? `top-0.5 ${b.isCurrent ? 'text-base' : 'text-ink'}` : 'bottom-full text-muted';
-                const value = showValues && b.count > 0 ? `<span class="absolute inset-x-0 text-center text-label ${valuePosition}">${b.count}</span>` : '';
+                const value = b.count > 0 ? `<span class="absolute inset-x-0 text-center text-label ${valuePosition}">${b.count}</span>` : '';
                 return `<div class="relative flex-1 rounded-t-sm ${b.isCurrent ? 'bg-accent' : 'bg-accent-muted'}" style="height:${heightPct}%" title="${b.title}">${value}</div>`;
               })
               .join('')}
@@ -239,7 +238,7 @@ function renderWorkoutSection(trainedDates, today) {
       label: formatDate(b.yearMonth, 'monthNarrow'),
       title: `${formatDate(b.yearMonth, 'monthYearLong')}: ${b.count}`,
     }));
-    chartHtml = renderBarChart(bars, { showValues: true });
+    chartHtml = renderBarChart(bars);
   }
 
   return `

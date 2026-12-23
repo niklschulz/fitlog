@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-23 (Zahlen in den Wochenbalken)
+
+### Changed
+- Workouts-Diagramm: Auch in **3M** steht die Anzahl oben in jedem Balken. `CACHE_NAME` auf `fitlog-v298`.
+
 ## 2026-12-23 (Workouts-Diagramm mit 3M und 1J)
 
 ### Changed

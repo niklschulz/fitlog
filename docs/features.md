@@ -59,9 +59,9 @@ Zähler-Zeile (`text-kpi`) mit **Diese Woche** (als Ziel-Fraktion, z. B. "1/5"),
 | Reiter | Ein Balken pro | Zeitraum | Zusätzlich |
 |---|---|---|---|
 | **3M** (Default) | Woche | letzte 12 Wochen inkl. laufender (`HISTORY_WEEKS` in `js/workoutCounts.js`) | — |
-| **1J** | Monat | Januar bis Dezember eines Kalenderjahres | Jahreswechsel (‹ 2026 ›), Anzahl oben im Balken (bei sehr niedrigen Balken darüber) |
+| **1J** | Monat | Januar bis Dezember eines Kalenderjahres | Jahreswechsel (‹ 2026 ›) |
 
-Die laufende Woche bzw. der laufende Monat ist farblich hervorgehoben. 1J startet im laufenden Jahr; wählbar sind alle Jahre ab dem ersten Training. Zählt bewusst **Tage mit mindestens einem erfassten Satz** (`getTrainedDates()` in `js/db.js`), nicht rohe `workouts`-Datenbankzeilen — letztere entstehen bereits beim bloßen Wählen einer Routine oder Hinzufügen einer Übung zum Tages-Roster, auch ganz ohne einen einzigen geloggten Satz.
+In beiden Reitern steht die Anzahl oben im Balken (bei sehr niedrigen Balken darüber). Die laufende Woche bzw. der laufende Monat ist farblich hervorgehoben. 1J startet im laufenden Jahr; wählbar sind alle Jahre ab dem ersten Training. Zählt bewusst **Tage mit mindestens einem erfassten Satz** (`getTrainedDates()` in `js/db.js`), nicht rohe `workouts`-Datenbankzeilen — letztere entstehen bereits beim bloßen Wählen einer Routine oder Hinzufügen einer Übung zum Tages-Roster, auch ganz ohne einen einzigen geloggten Satz.
 
 #### Reiter "Übersicht" — Volumen (3M/1J/Max)
 Liniendiagramm mit drei Zeitraum-Reitern (eigene Segmented Control, "3M" standardmäßig aktiv), nach eigener Nutzer-Spezifikation umgesetzt, s. [ADR 0023](decisions/0023-volumen-chart-zeitraum-reiter.md) und [ADR 0026](decisions/0026-volumen-chart-eine-datenreihe.md). Volumen eines Satzes = Gewicht × Wiederholungen; Wochenvolumen = Summe über alle Sätze/Übungen einer ISO-Kalenderwoche (`getWeeklyTrainingVolumes()` in `js/db.js`). Die laufende, noch nicht vollständige Woche fließt nirgends ein.
