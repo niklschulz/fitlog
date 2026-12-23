@@ -122,7 +122,7 @@ export function computeVolumeChartStats(rawWeeklyVolumes, tabKey, today) {
 }
 
 // "KW 37" statt Datum - auf Nutzer-Wunsch dasselbe Format wie im
-// Balkendiagramm oben ("Workouts pro Woche"), das isoWeekNumber() bereits
+// Balkendiagramm oben ("Workouts"), das isoWeekNumber() bereits
 // für genau diesen Zweck nutzt (dort zweizeilig "KW"/"37", hier wegen der
 // absolut positionierten, nur teilweise sichtbaren Labels einzeilig).
 function formatWeekAxisLabel(weekStart) {

@@ -39,6 +39,7 @@ fitlog/
 │   ├── exerciseStats.js   Reine Berechnungen für eine Übung (Zeitraum, persönliche Bestwerte, Maximalgewicht je Tag, Volumen je Tag), ohne DOM/Dexie
 │   ├── exerciseStatsPanel.js   Statistik-Panel einer Übung (Zeitraum, Diagramm, Bestwerte), geteilt von Statistik-Übungsseite und Workout-Übungsseite
 │   ├── weeklyVolume.js    Wochenvolumen: gleitender Durchschnitt und Wochen-Achse (Übersicht-Reiter), ohne DOM/Dexie, s. ADR 0023/0026
+│   ├── workoutCounts.js   Karte "Workouts": Kennzahlen, Wochen-/Monatsbalken, ohne DOM/Dexie, s. ADR 0050
 │   ├── lineChart.js       Gemeinsame Liniendiagramm-Bausteine (Y-Achse, Zeit-Achse, Labels, Markup), ohne DOM/Dexie, s. ADR 0043
 │   ├── swipeBack.js       Seiten-Ebene `#page-layer` und Wisch-Zurück-Geste für Unterseiten, s. ADR 0037-0039
 │   ├── reorder.js         Umsortieren per Gedrückthalten + Verschieben (Pointer Events,
@@ -60,7 +61,7 @@ fitlog/
 │       ├── workout.js, statistics.js, profile.js
 │       ├── workout-exercise-detail.js    Sub-View: Übungs-Detailseite im Workout-Tab (s. View-Pattern unten)
 │       └── statistics-exercise-detail.js Sub-View: Übungs-Seite im Statistik-Tab (Reiter Statistik/Verlauf/Info)
-├── tests/                  `npm test`: db, backup, pr, exerciseStats, lineChart, weeklyVolume, muscleStats, dates, escapeHtml (+ setup.js), s. "Tests" unten
+├── tests/                  `npm test`: db, backup, pr, exerciseStats, lineChart, weeklyVolume, workoutCounts, muscleStats, dates, escapeHtml (+ setup.js), s. "Tests" unten
 ├── docs/                   Architektur, Features, Design-System, Changelog, ADRs (`decisions/`)
 ├── drafts/                 UI-Entwürfe, nicht Teil der ausgelieferten App
 ├── icons/                  App-Icons (generiert, s. unten)
@@ -173,6 +174,7 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 - `db-migration.test.js` — Schema-Upgrade auf Version 6 ohne Datenverlust
 - `exerciseStats.test.js` — Zeitraum, persönliche Bestwerte und Maximalgewicht-Serie (`js/exerciseStats.js`)
 - `weeklyVolume.test.js` — Wochenvolumen, gleitender Durchschnitt und Wochen-Achse (`js/weeklyVolume.js`)
+- `workoutCounts.test.js` — Kennzahlen, Wochen-/Monatsbalken, wählbare Jahre, Y-Achse (`js/workoutCounts.js`)
 - `lineChart.test.js` — Achsen, Labels, Zeit-Achse, Punkt-Auswahl (`js/lineChart.js`)
 - `muscleStats.test.js` — Frequenz/Sätze pro Muskel (`js/muscleStats.js`)
 

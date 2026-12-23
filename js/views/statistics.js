@@ -6,12 +6,13 @@
 // Risiko besteht z. B. auch in profile.js und wird dort ebenfalls nicht
 // per Epoch-Sperre abgesichert, da das Zeitfenster bei rein lokalen
 // IndexedDB-Lesezugriffen praktisch nicht auftritt.
-import { db, getTrainedDates, getWeeklyTrainingVolumes, getMuscleStatsData, MUSCLES, MUSCLE_GROUPS, muscleGroupIdOf, todayISODate, addDays, mondayOf } from '../db.js';
+import { db, getTrainedDates, getWeeklyTrainingVolumes, getMuscleStatsData, MUSCLES, MUSCLE_GROUPS, muscleGroupIdOf, todayISODate } from '../db.js';
 import { getStatsRange, computeMuscleStats } from '../muscleStats.js';
-import { formatDate, addMonths, yearMonthOf } from '../dates.js';
+import { formatDate } from '../dates.js';
 import { escapeHtml, renderRangeControl, renderSegmentedControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, CARD, LIST_ROW, TEXTLINK_ACTION } from '../utils.js';
 import { buildYAxis, renderLineChart } from '../lineChart.js';
 import { isoWeekNumber, formatVolumeTick, computeVolumeChartStats, formatChangeSinceLabel, buildWeekAxis } from '../weeklyVolume.js';
+import { HISTORY_WEEKS, computeCounters, computeWeekBuckets, computeMonthBuckets, selectableYears, countTicks } from '../workoutCounts.js';
 import { filterExercises } from '../exerciseFilter.js';
 import {
   renderExerciseSheetShell,
@@ -27,17 +28,23 @@ import { openPage, removePageLayer } from '../swipeBack.js';
 import { openExerciseCreateSheet, unmountExerciseCreateSheet } from '../exerciseCreateSheet.js';
 import { lockBodyScroll, unlockBodyScroll, raiseNavAboveSheet, resetNavZIndex, wireSheetDrag, createSheetCloser, cancelClosers, POPUP_CLOSE_ANIMATION_MS } from '../sheet.js';
 
-// Anzahl der im Balkendiagramm gezeigten Wochen (inkl. aktueller Woche),
-// s. Markdown-Vorgabe "Default: letzte 8 Wochen".
-const HISTORY_WEEKS = 8;
+// Zeitraum-Reiter der Karte "Workouts": 3M = Balken je Woche, 1J = Balken je
+// Monat eines Kalenderjahres.
+const WORKOUT_RANGE_TABS = [
+  { key: '3m', label: '3M' },
+  { key: '1j', label: '1J' },
+];
 
 let currentContainer = null;
-// activeTab: 'overview' | 'exercises'; volumeRange: '3m' | '1j' | 'max';
+// activeTab: 'overview' | 'exercises'; workoutRange: '3m' | '1j';
+// workoutYear: gewähltes Jahr der 1J-Ansicht (null = laufendes); volumeRange: '3m' | '1j' | 'max';
 // muscleGroupSheetId: geöffnetes Muskelgruppen-Sheet (null = keins)
 // exerciseSheet*: Übungs-Sheet des Übungen-Reiters (Auswahl, welche Übungen
 // in der Liste erscheinen)
 const initialState = () => ({
   activeTab: 'overview',
+  workoutRange: '3m',
+  workoutYear: null,
   volumeRange: '3m',
   muscleGroupSheetId: null,
   muscleGroupSheetClosing: false,
@@ -72,19 +79,19 @@ export function unmount() {
   }
 }
 
-// Zwei unabhängige Segmented Controls auf derselben Seite (der Seiten-Reiter
-// oben + der Zeitraum-Reiter im Volumen-Chart weiter unten, s.
-// renderVolumeSection()) - jede braucht ihre eigene Positions-/Animations-
+// Drei unabhängige Segmented Controls auf derselben Seite (der Seiten-Reiter
+// oben + die Zeitraum-Reiter der Karten "Workouts" und "Volumen") - jede braucht ihre eigene Positions-/Animations-
 // Verfolgung, da measureSegmentedIndicatorRect()/positionSegmentedIndicator()
 // (utils.js) jeweils nur die ERSTE `.segmented-control` innerhalb des
 // übergebenen Containers finden - deshalb hier zwei eigene, per `#id`
-// eingegrenzte Wrapper (`#page-tabs`/`#volume-range-control`) statt eines
+// eingegrenzte Wrapper (`#page-tabs`/`#workout-range-control`/
+// `#volume-range-control`) statt eines
 // gemeinsamen `currentContainer`-Aufrufs. `pageFromRect`/`volumeFromRect`
 // (je per measureSegmentedIndicatorRect() VOR dem jeweiligen Wechsel
 // gemessen, s. wireEvents()) lassen nur den tatsächlich betroffenen
 // Indikator gleitend animieren; der jeweils andere wird unverändert direkt
 // repositioniert (kein Sprung, da er sich ja nicht bewegt hat).
-async function paint({ pageFromRect = null, volumeFromRect = null } = {}) {
+async function paint({ pageFromRect = null, workoutFromRect = null, volumeFromRect = null } = {}) {
   const overviewHtml = state.activeTab === 'overview' ? await renderOverviewTab() : '';
   const exercisesHtml = state.activeTab === 'exercises' ? await renderExercisesTab() : '';
 
@@ -105,44 +112,12 @@ async function paint({ pageFromRect = null, volumeFromRect = null } = {}) {
     </div>
   `;
   positionSegmentedIndicator(currentContainer.querySelector('#page-tabs'), { fromRect: pageFromRect });
+  positionSegmentedIndicator(currentContainer.querySelector('#workout-range-control'), { fromRect: workoutFromRect });
   positionSegmentedIndicator(currentContainer.querySelector('#volume-range-control'), { fromRect: volumeFromRect });
   wireEvents();
 }
 
-// --- Übersicht-Reiter: "Workouts pro Woche" ---
-
-// Reine Berechnung, getrennt vom Rendering - erleichtert spätere
-// automatisierte Tests, falls dieses Feature mal so heikel wird wie die
-// Kaskaden-Funktionen in db.js (aktuell noch nicht der Fall, s.
-// CLAUDE.md-Testkonvention).
-//
-// `trainedDates`: Tage mit mindestens einem erfassten Satz (s.
-// getTrainedDates() in db.js - bewusst NICHT die rohen `workouts`-Zeilen,
-// die schon ganz ohne geloggten Satz entstehen können).
-function computeWorkoutsPerWeekStats(trainedDates, weeklyGoal, maxHistoryWeeks) {
-  const today = todayISODate();
-  const currentMonday = mondayOf(today);
-  const currentYearMonth = yearMonthOf(today);
-  const lastYearMonth = addMonths(currentYearMonth, -1);
-
-  const thisWeekCount = trainedDates.filter((d) => d >= currentMonday && d <= addDays(currentMonday, 6)).length;
-  const thisMonthCount = trainedDates.filter((d) => yearMonthOf(d) === currentYearMonth).length;
-  const lastMonthCount = trainedDates.filter((d) => yearMonthOf(d) === lastYearMonth).length;
-
-  // Immer genau maxHistoryWeeks Wochen (aktuelle + die vorherigen) - auf
-  // Nutzer-Wunsch keine Verkürzung auf die Wochen seit dem ersten erfassten
-  // Training mehr. Wochen ohne Training werden als Nullbalken angezeigt,
-  // nicht ausgelassen (sonst verzerrt sich die X-Achse).
-  const buckets = [];
-  for (let i = maxHistoryWeeks - 1; i >= 0; i--) {
-    const weekStart = addDays(currentMonday, -i * 7);
-    const weekEnd = addDays(weekStart, 6);
-    const count = trainedDates.filter((d) => d >= weekStart && d <= weekEnd).length;
-    buckets.push({ weekStart, count, isCurrent: i === 0 });
-  }
-
-  return { thisWeekCount, thisMonthCount, lastMonthCount, weeklyGoal, buckets };
-}
+// --- Übersicht-Reiter: "Workouts" (Zählung in js/workoutCounts.js) ---
 
 function renderCounterColumn(value, label, { goal, paddingClass = '' } = {}) {
   return `
@@ -156,9 +131,9 @@ function renderCounterColumn(value, label, { goal, paddingClass = '' } = {}) {
 // Balkendiagramm ohne SVG/Chart-Library (kein Build-Schritt, s. CLAUDE.md) -
 // y-Achse per CSS-Grid-artiger Flex-Spalte mit gepunkteten Trennlinien,
 // Balken als absolut positionierte Flex-Kinder mit prozentualer Höhe
-// (0 % bei trainingsfreien Wochen, bewusst kein Mindest-Balken, s.
-// computeWorkoutsPerWeekStats). Aktuelle Woche in `bg-accent` hervorgehoben,
-// übrige Wochen in einer abgedunkelten Variante derselben Farbe statt eines
+// (0 % ohne Training, bewusst kein Mindest-Balken). Laufende Woche bzw.
+// laufender Monat in `bg-accent` hervorgehoben,
+// übrige Balken in einer abgedunkelten Variante derselben Farbe statt eines
 // unabhängigen zweiten Tons (s. Nutzer-Diskussion zum Feature) - als
 // deckendes Token `bg-accent-muted` (#637456) statt `bg-accent/40`: optisch
 // nahezu gleich, aber die gepunkteten Gitterlinien scheinen nicht mehr durch
@@ -173,11 +148,13 @@ function renderCounterColumn(value, label, { goal, paddingClass = '' } = {}) {
 // linksbündig, `left-0` statt `right-0`), sonst säßen die Ziffern trotz
 // gleich breiter und gleich positionierter Spalte an entgegengesetzten
 // Enden und wirkten weiterhin nicht bündig (Nutzer-Bugreport).
-function renderChart(buckets, weeklyGoal) {
-  const maxCount = Math.max(weeklyGoal, ...buckets.map((b) => b.count), 1);
-  const tickStep = Math.max(1, Math.ceil(maxCount / 5));
-  const ticks = [];
-  for (let v = Math.ceil(maxCount / tickStep) * tickStep; v >= 0; v -= tickStep) ticks.push(v);
+// `bars`: { count, isCurrent, label, title }. `axisTitle`: Einheit der
+// X-Achse, einmal links statt unter jedem der zwölf schmalen Balken. `minMax`: Untergrenze
+// der Y-Achse (Wochenansicht: Wochenziel). `showValues`: Zahl über jedem
+// Balken (Monatsansicht - größere Werte, per Achse schlecht ablesbar, und am
+// Telefon gibt es keinen Tooltip).
+function renderBarChart(bars, { minMax = 1, showValues = false, axisTitle = '' } = {}) {
+  const ticks = countTicks(Math.max(minMax, ...bars.map((b) => b.count)));
 
   return `
     <div class="flex flex-col gap-2">
@@ -189,30 +166,93 @@ function renderChart(buckets, weeklyGoal) {
           <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
             ${ticks.map(() => `<div class="border-t border-dotted border-white/15"></div>`).join('')}
           </div>
-          <div class="absolute inset-0 flex items-end gap-2">
-            ${buckets
+          <div class="absolute inset-0 flex items-end gap-1.5">
+            ${bars
               .map((b) => {
                 const heightPct = (b.count / ticks[0]) * 100;
-                return `<div class="flex-1 rounded-t-sm ${b.isCurrent ? 'bg-accent' : 'bg-accent-muted'}" style="height:${heightPct}%" title="${b.count}"></div>`;
+                const value = showValues && b.count > 0 ? `<span class="absolute bottom-full inset-x-0 text-center text-label text-muted">${b.count}</span>` : '';
+                return `<div class="relative flex-1 rounded-t-sm ${b.isCurrent ? 'bg-accent' : 'bg-accent-muted'}" style="height:${heightPct}%" title="${b.title}">${value}</div>`;
               })
               .join('')}
           </div>
         </div>
       </div>
       <div class="flex gap-2">
-        <div class="w-8 shrink-0"></div>
-        <div class="flex-1 flex gap-2">
-          ${buckets
-            .map(
-              (b) => `
-              <div class="flex-1 flex flex-col items-center text-label text-muted">
-                <span>KW</span>
-                <span>${isoWeekNumber(b.weekStart)}</span>
-              </div>
-            `
-            )
+        <div class="w-8 shrink-0 text-label text-muted">${axisTitle}</div>
+        <div class="flex-1 min-w-0 flex gap-1.5">
+          ${bars
+            .map((b) => `<div class="flex-1 min-w-0 flex justify-center text-label text-muted">${b.label}</div>`)
             .join('')}
         </div>
+      </div>
+    </div>
+  `;
+}
+
+const YEAR_ARROW = 'tap-feedback w-9 h-11 flex items-center justify-center text-muted disabled:opacity-30';
+
+// Zeile zwischen Kennzahlen und Diagramm: links der gezeigte Zeitraum (in 1J
+// mit Jahreswechsel und Jahressumme), rechts der Schalter 3M/1J. Beide
+// Varianten sind gleich hoch, damit das Diagramm beim Umschalten nicht springt.
+function renderWorkoutControls(range, year, years, total) {
+  const period =
+    range === '3m'
+      ? `<span class="text-label uppercase text-muted">Letzte ${HISTORY_WEEKS} Wochen</span>`
+      : `<div class="flex items-center -ml-2">
+           <button type="button" data-year-step="-1" class="${YEAR_ARROW}" aria-label="Vorheriges Jahr" ${year <= years.min ? 'disabled' : ''}>${CHEVRON_LEFT_ICON}</button>
+           <div class="flex flex-col items-center min-w-[5.5rem]">
+             <span class="text-body text-ink">${year}</span>
+             <span class="text-label text-muted whitespace-nowrap">${total} ${total === 1 ? 'Workout' : 'Workouts'}</span>
+           </div>
+           <button type="button" data-year-step="1" class="${YEAR_ARROW}" aria-label="Nächstes Jahr" ${year >= years.max ? 'disabled' : ''}>${CHEVRON_ICON}</button>
+         </div>`;
+
+  return `
+    <div class="flex items-center justify-between gap-3 h-11">
+      ${period}
+      ${renderRangeControl('workout-range-control', range, WORKOUT_RANGE_TABS, 'w-24')}
+    </div>
+  `;
+}
+
+function renderWorkoutSection(trainedDates, today) {
+  const counters = computeCounters(trainedDates, today);
+  const { weeklyGoal } = getSettings();
+  const range = state.workoutRange;
+  const years = selectableYears(trainedDates, today);
+  const year = Math.min(Math.max(state.workoutYear ?? years.max, years.min), years.max);
+
+  let chartHtml;
+  let total = 0;
+  if (range === '3m') {
+    const bars = computeWeekBuckets(trainedDates, today).map((b) => ({
+      ...b,
+      label: isoWeekNumber(b.weekStart),
+      title: b.count,
+    }));
+    chartHtml = renderBarChart(bars, { minMax: weeklyGoal, axisTitle: 'KW' });
+  } else {
+    const bars = computeMonthBuckets(trainedDates, year, today).map((b) => ({
+      ...b,
+      label: formatDate(b.yearMonth, 'monthNarrow'),
+      title: `${formatDate(b.yearMonth, 'monthYearLong')}: ${b.count}`,
+    }));
+    total = bars.reduce((sum, b) => sum + b.count, 0);
+    chartHtml = renderBarChart(bars, { showValues: true });
+  }
+
+  return `
+    <div class="flex flex-col gap-2">
+      <p class="text-label-large text-muted">Workouts</p>
+      <div class="${CARD} flex flex-col gap-4">
+        <div class="flex divide-x divide-divider">
+          ${renderCounterColumn(counters.thisWeekCount, 'Diese Woche', { goal: weeklyGoal, paddingClass: 'pr-4' })}
+          ${renderCounterColumn(counters.thisMonthCount, 'Dieser Monat', { paddingClass: 'px-4' })}
+          ${renderCounterColumn(counters.lastMonthCount, 'Vorheriger Monat', { paddingClass: 'pl-4' })}
+        </div>
+        <div class="border-t border-divider"></div>
+        ${renderWorkoutControls(range, year, years, total)}
+        ${chartHtml}
       </div>
     </div>
   `;
@@ -353,6 +393,8 @@ const byGermanName = (a, b) => a.name.localeCompare(b.name, 'de');
 // Kleines "i" im Kreis vor der Zeitraum-Erklärung (erstes Info-Icon der
 // App, gleiche Strich-Optik wie CHEVRON_ICON).
 const INFO_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.75" r="1.25" fill="currentColor"/></svg>`;
+
+const CHEVRON_LEFT_ICON = `<svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const CHEVRON_ICON = `<svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -541,24 +583,12 @@ function wireMuscleGroupSheet() {
 
 async function renderOverviewTab() {
   const trainedDates = await getTrainedDates();
-  const stats = computeWorkoutsPerWeekStats(trainedDates, getSettings().weeklyGoal, HISTORY_WEEKS);
   const volumeStats = computeVolumeChartStats(await getWeeklyTrainingVolumes(), state.volumeRange, todayISODate());
   const muscleStatsData = await getMuscleStatsData();
   const muscleStatsRange = getStatsRange(todayISODate(), muscleStatsData.firstTrainedDate);
 
   return `
-    <div class="flex flex-col gap-2">
-      <p class="text-label-large text-muted">Workouts pro Woche</p>
-      <div class="${CARD} flex flex-col gap-4">
-        <div class="flex divide-x divide-divider">
-          ${renderCounterColumn(stats.thisWeekCount, 'Diese Woche', { goal: stats.weeklyGoal, paddingClass: 'pr-4' })}
-          ${renderCounterColumn(stats.thisMonthCount, 'Dieser Monat', { paddingClass: 'px-4' })}
-          ${renderCounterColumn(stats.lastMonthCount, 'Vorheriger Monat', { paddingClass: 'pl-4' })}
-        </div>
-        <div class="border-t border-divider"></div>
-        ${renderChart(stats.buckets, stats.weeklyGoal)}
-      </div>
-    </div>
+    ${renderWorkoutSection(trainedDates, todayISODate())}
     ${renderVolumeSection(state.volumeRange, volumeStats)}
     ${renderMuscleStatsSection(muscleStatsData, muscleStatsRange)}
     ${state.muscleGroupSheetId ? renderMuscleGroupSheet(muscleStatsData, muscleStatsRange) : ''}
@@ -802,6 +832,22 @@ function wireEvents() {
       const fromRect = measureSegmentedIndicatorRect(currentContainer.querySelector('#page-tabs'));
       state.activeTab = btn.dataset.tab;
       paint({ pageFromRect: fromRect });
+    });
+  });
+
+  currentContainer.querySelectorAll('#workout-range-control .segmented-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (state.workoutRange === btn.dataset.tab) return;
+      const fromRect = measureSegmentedIndicatorRect(currentContainer.querySelector('#workout-range-control'));
+      state.workoutRange = btn.dataset.tab;
+      paint({ workoutFromRect: fromRect });
+    });
+  });
+  currentContainer.querySelectorAll('[data-year-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const current = state.workoutYear ?? Number(todayISODate().slice(0, 4));
+      state.workoutYear = current + Number(btn.dataset.yearStep);
+      paint();
     });
   });
 

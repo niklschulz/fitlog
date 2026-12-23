@@ -784,7 +784,7 @@ export async function getPRsForExercises(exerciseIds) {
 
 // Tage (als 'YYYY-MM-DD'-Strings, unsortiert, keine Duplikate), an denen
 // mindestens ein Satz erfasst wurde - Grundlage für den Statistik-Tab
-// ("Workouts pro Woche"). Bewusst NICHT die rohen `workouts`-Zeilen gezählt:
+// (Karte "Workouts"). Bewusst NICHT die rohen `workouts`-Zeilen gezählt:
 // die entstehen schon beim bloßen Wählen einer Routine oder manuellen
 // Hinzufügen einer Übung (s. getOrCreateWorkoutForDate), auch ganz ohne
 // einen einzigen geloggten Satz - dieselbe "dokumentiert"-Definition wie der

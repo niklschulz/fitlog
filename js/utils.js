@@ -270,8 +270,8 @@ export const RANGE_TABS = [
   { key: 'max', label: 'Max' },
 ];
 
-export function renderRangeControl(id, activeKey) {
-  return `<div id="${id}" class="w-36 shrink-0">${renderSegmentedControl(RANGE_TABS, activeKey)}</div>`;
+export function renderRangeControl(id, activeKey, tabs = RANGE_TABS, widthClass = 'w-36') {
+  return `<div id="${id}" class="${widthClass} shrink-0">${renderSegmentedControl(tabs, activeKey)}</div>`;
 }
 
 // Indikator einer `.segmented-control` ohne Animation unter das aktive Segment

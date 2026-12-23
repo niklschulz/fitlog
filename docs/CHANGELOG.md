@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-23 (Workouts-Diagramm mit 3M und 1J)
+
+### Changed
+- Statistik-Tab: Die Karte „Workouts pro Woche“ heißt jetzt **Workouts** und hat einen Schalter **3M/1J**. 3M zeigt 12 statt 8 Wochen, 1J die Workouts pro Monat eines Kalenderjahres mit Jahreswechsel und Jahressumme ([ADR 0050](decisions/0050-workouts-diagramm-wochen-und-monate.md)). `CACHE_NAME` auf `fitlog-v296`.
+
 ## 2026-11-29 (Fix: fremde Offline-Caches bleiben erhalten)
 
 ### Fixed

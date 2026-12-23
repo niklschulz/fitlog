@@ -19,6 +19,7 @@ const DATE_FORMATS = {
   dayMonthLong: { day: 'numeric', month: 'long' }, // "1. November"
   dayMonth2Long: { day: '2-digit', month: 'long' }, // "01. November"
   monthShort: { month: 'short' }, // "Nov"
+  monthNarrow: { month: 'narrow' }, // "N"
   monthYearLong: { month: 'long', year: 'numeric' }, // "November 2026"
   weekdayDayMonthShort: { weekday: 'short', day: 'numeric', month: 'short' }, // "Sa., 1. Nov."
   dayMonthShort: { day: 'numeric', month: 'short' }, // "1. Nov."
