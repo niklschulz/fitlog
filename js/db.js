@@ -4,11 +4,14 @@
 
 import { computePRs } from './pr.js';
 import { parseISODate, toISODate, addDays, mondayOf } from './dates.js';
+import { workoutIdFor, workoutExerciseIdFor, normalizeIds } from './recordIds.js';
+import { installJournal, withoutJournal, changeEntry, DATA_TABLES, JOURNAL_TABLE } from './journal.js';
 
 // Reine Datums-Helfer liegen in dates.js; Views importieren sie weiter von hier.
 export { toISODate, addDays, mondayOf };
 
 export const db = new Dexie('fitlog');
+installJournal(db);
 
 db.version(1).stores({
   exercises: 'id, name, createdAt, updatedAt',
@@ -94,6 +97,38 @@ db.version(6).stores({
   sets: 'id, workoutId, exerciseId, [workoutId+exerciseId], createdAt, updatedAt',
   workoutExercises: 'id, workoutId, exerciseId, [workoutId+exerciseId], order, sourceRoutineId, startedAt, createdAt, updatedAt',
 });
+
+// v7: feste Kennungen für Workouts (aus dem Datum) und workoutExercises (aus
+// Workout + Übung), s. ADR 0051/js/recordIds.js. Keine Index-Änderung. Läuft in
+// der Upgrade-Transaktion: Schlägt ein Schritt fehl, bleibt der alte Stand.
+db.version(7)
+  .stores({})
+  .upgrade(async (tx) => {
+    const names = ['workouts', 'sets', 'workoutExercises'];
+    const rows = await Promise.all(names.map((name) => tx.table(name).toArray()));
+    const next = normalizeIds(Object.fromEntries(names.map((name, i) => [name, rows[i]])));
+    for (const name of names) {
+      await tx.table(name).clear();
+      await tx.table(name).bulkAdd(next[name]);
+    }
+  });
+
+// v8: Merkliste für den Abgleich (ADR 0052). Der vorhandene Bestand wird
+// einmal komplett vorgemerkt, mit dem Änderungsstand des Datensatzes (ohne
+// Zeitstempel: ganz alt), damit er keine spätere Änderung überschreibt.
+db.version(8)
+  .stores({ [JOURNAL_TABLE]: 'key' })
+  .upgrade(async (tx) => {
+    for (const name of DATA_TABLES) {
+      const rows = await tx.table(name).toArray();
+      await tx.table(JOURNAL_TABLE).bulkPut(
+        rows
+          // Unveränderte Standard-Übungen bringt jedes Gerät selbst mit.
+          .filter((row) => !(row.isBuiltin && !row.note))
+          .map((row) => changeEntry(name, row.id, false, row.updatedAt ?? row.createdAt ?? new Date(0).toISOString()))
+      );
+    }
+  });
 
 export function generateId() {
   return crypto.randomUUID();
@@ -336,7 +371,9 @@ export async function seedBuiltinExercises(defs = BUILTIN_EXERCISES) {
   const existing = await db.exercises.where('id').anyOf(ids).toArray();
   const existingById = new Map(existing.map((e) => [e.id, e]));
 
-  await db.transaction('rw', db.exercises, async () => {
+  // Ohne Merkliste: Ein frisch installiertes Gerät darf damit keine Notiz
+  // überschreiben, die auf einem anderen Gerät an der Übung hängt.
+  await withoutJournal(db, [db.exercises], async () => {
     for (const def of defs) {
       const primaryMuscleIds = def.primaryMuscleIds ?? [];
       const secondaryMuscleIds = def.secondaryMuscleIds ?? [];
@@ -443,13 +480,15 @@ export async function getWorkoutByDate(date) {
 }
 
 export async function getOrCreateWorkoutForDate(date) {
-  const existing = await getWorkoutByDate(date);
-  if (existing) return existing;
+  return db.transaction('rw', db.workouts, async () => {
+    const existing = await getWorkoutByDate(date);
+    if (existing) return existing;
 
-  const ts = nowISO();
-  const workout = { id: generateId(), routineId: null, date, createdAt: ts, updatedAt: ts };
-  await db.workouts.add(workout);
-  return workout;
+    const ts = nowISO();
+    const workout = { id: workoutIdFor(date), routineId: null, date, createdAt: ts, updatedAt: ts };
+    await db.workouts.add(workout);
+    return workout;
+  });
 }
 
 // Sortierregel: erst alle Übungen mit gesetztem startedAt (aufsteigend
@@ -487,14 +526,19 @@ export async function applyRoutineToWorkout(workoutId, routineId) {
     const routineEntries = await getRoutineExercises(routineId);
     const ts = nowISO();
 
+    // Eine Übung steht je Tag nur einmal im Roster (feste Kennung, ADR 0051),
+    // auch wenn die Routine sie doppelt enthält.
+    const handled = new Set();
     for (const re of routineEntries) {
+      if (handled.has(re.exerciseId)) continue;
+      handled.add(re.exerciseId);
       const existing = remainingByExerciseId.get(re.exerciseId);
       if (existing) {
         await db.workoutExercises.update(existing.id, { order: re.order, updatedAt: ts });
         remainingByExerciseId.delete(re.exerciseId);
       } else {
         await db.workoutExercises.add({
-          id: generateId(),
+          id: workoutExerciseIdFor(workoutId, re.exerciseId),
           workoutId,
           exerciseId: re.exerciseId,
           order: re.order,
@@ -612,9 +656,12 @@ export async function addExercisesToWorkout(workoutId, exerciseIds) {
     const entries = await getWorkoutExercises(workoutId);
     let order = entries.length;
     const ts = nowISO();
+    const present = new Set(entries.map((e) => e.exerciseId));
     for (const exerciseId of exerciseIds) {
+      if (present.has(exerciseId)) continue;
+      present.add(exerciseId);
       await db.workoutExercises.add({
-        id: generateId(),
+        id: workoutExerciseIdFor(workoutId, exerciseId),
         workoutId,
         exerciseId,
         order: order++,

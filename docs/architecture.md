@@ -24,6 +24,8 @@ fitlog/
 ├── css/tailwind.css       Generiert (`npm run build:css` aus tailwind.config.js + css/tailwind.input.css), eingecheckt
 ├── js/
 │   ├── db.js              Dexie-Schema + alle Datenbank-Operationen (CRUD, Kaskaden)
+│   ├── journal.js         Merkliste für Änderungen und Löschungen (ADR 0052)
+│   ├── recordIds.js       Feste Kennungen für Workouts/Workout-Übungen und Umstellung alter Daten
 │   ├── sheet.js           Geteilte Bottom-Sheet-Mechanik (Body-Scroll-Sperre, Nav-z-index,
 │   │                       Drag-to-Dismiss, `createSheetCloser` für Schließen + Timeout) - kein State/Inhalt, s. ADR 0011
 │   ├── exerciseFilter.js  Reine Filterlogik der Übungslisten (Suche, Muskelgruppe)
@@ -86,7 +88,7 @@ Das Übungs-Sheet geht für sein Suchfeld noch einen Schritt weiter (s. design-s
 
 ## Datenmodell
 
-Sechs Dexie-Tabellen (Schema-Version 6), alle mit UUID-`id` (Ausnahme: Standard-Übungen, s. u., haben stabile Slug-IDs statt UUID):
+Sechs Dexie-Daten-Tabellen (Schema-Version 8, dazu die Merkliste `changes`, [ADR 0052](decisions/0052-merkliste-fuer-den-abgleich.md)) mit UUID-`id`. Ausnahmen: Standard-Übungen (s. u.) haben stabile Slug-IDs, `workouts` und `workoutExercises` feste Kennungen aus Datum bzw. Übung ([ADR 0051](decisions/0051-feste-kennungen-fuer-workouts.md)):
 
 - **exercises** — `id, name, primaryMuscleIds (Array, multiEntry-Index), secondaryMuscleIds (Array, multiEntry-Index), isBuiltin (nullable), createdAt, updatedAt`; optional `note` (dauerhafte Notiz zur Übung, nicht indiziert, s. [ADR 0036](decisions/0036-notiz-zur-uebung.md)). Muskel-Zuordnung seit Schema-Version 3 ([ADR 0013](decisions/0013-uebung-muskel-verknuepfung.md)) — beide IDs stammen aus der festen `MUSCLE_GROUPS`-Liste (s. u.), keine eigene Verknüpfungstabelle (keine Zusatzdaten pro Zuordnung nötig). `createExercise()`/`updateExercise()` validieren gegen die feste Liste; `updateExercise()` lässt eine bestehende Zuordnung unangetastet, wenn kein `muscleAssignment`-Argument übergeben wird (reines Umbenennen). Bestehende, vor Version 3 angelegte Übungen haben beide Felder `undefined`, keine automatische Migration. `isBuiltin: true` seit Schema-Version 4 ([ADR 0021](decisions/0021-standard-uebungen.md)) markiert eine mit der App ausgelieferte, vom Nutzer nicht veränderbare Standard-Übung — `updateExercise()`/`deleteExercise()` lehnen sie ab, das Übungs-Detail-Sheet zeigt für sie im "⋮"-Kontextmenü nur den Notiz-Eintrag (seit ADR 0036, vorher blendete es das Menü komplett aus). Feste Liste `BUILTIN_EXERCISES` + idempotenter `seedBuiltinExercises()`, beide in `js/db.js`, läuft bei jedem App-Start. Seit Schema-Version 5 ([ADR 0022](decisions/0022-mehrere-primaere-muskeln.md)) ist `primaryMuscleIds` (vorher `primaryMuscleId`, ein einzelner nullable Wert) ein Array wie `secondaryMuscleIds` — eine Übung kann mehrere primäre Muskeln haben; bestehende, vor Version 5 angelegte Übungen behalten ihr altes `primaryMuscleId`-Feld ungenutzt in der DB, keine Migration
 - **routines** — `id, name, createdAt, updatedAt`
@@ -141,7 +143,7 @@ Das Backend soll auf einem Raspberry Pi laufen, erreichbar über Tailscale (priv
 
 **Offener Punkt vor Sync-Aktivierung**: Der Token liegt aktuell im Klartext in `localStorage` und wird im Profil-Tab unmaskiert angezeigt (`js/profile.js`, `js/views/profile.js`). Solange der Token nirgends für echte Netzwerk-Requests verwendet wird, ist das folgenlos — sobald der Sync aber tatsächlich gebaut wird, braucht es dafür ein eigenes Threat Model: Widerrufbarkeit/Rotation des Tokens, minimale Berechtigung, und eine Einschätzung, dass ein Browser-PWA-Client generell keinen vollständig XSS-sicheren Speicher für einen dauerhaft mächtigen Bearer-Token bietet. Der Token landet nicht im JSON-Backup ([ADR 0034](decisions/0034-export-import-json-backup.md), Nachtrag). Nicht vor Sync-Beginn vergessen.
 
-**Weiterer offener Punkt vor Sync-Aktivierung**: `workouts.date` hat keinen Unique-Index, und `getOrCreateWorkoutForDate()` (`js/db.js`) prüft Existenz und Anlage in zwei getrennten, nicht transaktional abgesicherten Schritten. Bei einer einzigen aktiven App-Instanz unproblematisch, aber sobald mehrere Geräte gleichzeitig gegen denselben Server syncen, könnte ein Race dazu führen, dass zwei Workouts für denselben Kalendertag entstehen — widerspricht der Grundannahme "höchstens ein Workout pro Tag" aus dem Datenmodell oben. Vor Sync-Aktivierung: Unique-Index `&date` einführen (neue Schema-Version) und die Anlage transaktional bzw. mit Konfliktbehandlung umsetzen.
+**Feste Kennungen:** Workouts und Workout-Übungen haben seit Schema-Version 7 Kennungen aus Datum bzw. Übung, damit mehrere Geräte keine Doppelten erzeugen ([ADR 0051](decisions/0051-feste-kennungen-fuer-workouts.md)).
 
 ## Bekannte Abweichungen vom ursprünglichen Konzept
 
@@ -162,7 +164,7 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 
 ## Backup (Export/Import)
 
-`js/backup.js` ([ADR 0034](decisions/0034-export-import-json-backup.md)) schreibt alle Dexie-Tabellen der aktiven Datenbank sowie Username und Einstellungen in eine JSON-Datei und liest sie wieder ein. Der Sync-Token ist nicht Teil des Backups: `buildBackup` entfernt ihn (`stripToken`), `parseBackup` verwirft ihn aus älteren Dateien, und der Import lässt das lokale Profil unverändert (Nachtrag 2026-11-06 im ADR). Der Import ersetzt den gesamten Bestand in einer Dexie-Transaktion; die Dexie-Instanz kommt als Parameter herein, damit die Logik in Node testbar ist. Die Oberfläche (Abschnitt „Daten“ im Profil-Tab, Teilen per Web Share API bzw. Download, Vorschau im Action Sheet) liegt in `js/views/profile.js`; Funktionsbeschreibung in [features.md](features.md).
+`js/backup.js` ([ADR 0034](decisions/0034-export-import-json-backup.md)) schreibt alle Daten-Tabellen der aktiven Datenbank sowie Username und Einstellungen in eine JSON-Datei und liest sie wieder ein. Der Sync-Token ist nicht Teil des Backups: `buildBackup` entfernt ihn (`stripToken`), `parseBackup` verwirft ihn aus älteren Dateien, und der Import lässt das lokale Profil unverändert (Nachtrag 2026-11-06 im ADR). Der Import ersetzt den gesamten Bestand in einer Dexie-Transaktion; die Dexie-Instanz kommt als Parameter herein, damit die Logik in Node testbar ist. Die Oberfläche (Abschnitt „Daten“ im Profil-Tab, Teilen per Web Share API bzw. Download, Vorschau im Action Sheet) liegt in `js/views/profile.js`; Funktionsbeschreibung in [features.md](features.md).
 
 ## Tests
 
@@ -171,7 +173,9 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 - `db.test.js` — heikle Funktionen in `js/db.js` (Löschkaskaden, Routine-Wechsel, Tages-Workout-Eindeutigkeit, Notizen)
 - `backup.test.js` — Export/Import (Round-Trip, Validierung, Import schlägt fehl ohne den Bestand zu ändern)
 - `pr.test.js` — PR-Berechnung (`js/pr.js`)
-- `db-migration.test.js` — Schema-Upgrade auf Version 6 ohne Datenverlust
+- `db-migration.test.js` — Schema-Upgrade von Version 5 auf 8 ohne Datenverlust
+- `journal.test.js` — Merkliste: alle Schreibwege, Abbruch, Standard-Übungen, Import
+- `recordIds.test.js` — feste Kennungen, alte Backups, keine Doppelten
 - `exerciseStats.test.js` — Zeitraum, persönliche Bestwerte und Maximalgewicht-Serie (`js/exerciseStats.js`)
 - `weeklyVolume.test.js` — Wochenvolumen, gleitender Durchschnitt und Wochen-Achse (`js/weeklyVolume.js`)
 - `workoutCounts.test.js` — Kennzahlen, Wochen-/Monatsbalken, wählbare Jahre, Y-Achse (`js/workoutCounts.js`)

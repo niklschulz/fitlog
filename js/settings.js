@@ -5,6 +5,9 @@
 // und WEEKLY_GOAL (statistics.js), die genau für diesen Zweck vorbereitet
 // waren.
 const STORAGE_KEY = 'fitlog:settings';
+// Zeitpunkt der letzten echten Änderung, für den Abgleich (ADR 0052). Eigener
+// Schlüssel, damit er nicht in Einstellungen oder Backup auftaucht.
+const CHANGED_AT_KEY = 'fitlog:settingsChangedAt';
 
 const DEFAULTS = {
   defaultSetCount: 3,
@@ -26,5 +29,12 @@ export function getSettings() {
 }
 
 export function saveSettings(settings) {
+  const changed = JSON.stringify({ ...getSettings(), ...settings }) !== JSON.stringify(getSettings());
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  if (changed) localStorage.setItem(CHANGED_AT_KEY, new Date().toISOString());
+}
+
+// '' = auf diesem Gerät noch nie geändert.
+export function getSettingsChangedAt() {
+  return localStorage.getItem(CHANGED_AT_KEY) ?? '';
 }

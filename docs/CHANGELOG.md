@@ -2,6 +2,16 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-25 (Merkliste für den Abgleich)
+
+### Added
+- Vorbereitung für den Abgleich: Jede Änderung und jedes Löschen wird in der neuen Tabelle `changes` notiert, Schema-Version 8 ([ADR 0052](decisions/0052-merkliste-fuer-den-abgleich.md)). Für die Nutzung ändert sich nichts. `CACHE_NAME` auf `fitlog-v300`.
+
+## 2026-12-25 (Feste Kennungen für Workouts)
+
+### Changed
+- Vorbereitung für den Abgleich: Workouts und ihre Übungs-Einträge haben feste Kennungen aus Datum bzw. Übung. Schema-Version 7 stellt vorhandene Daten um, auch beim Import älterer Backups ([ADR 0051](decisions/0051-feste-kennungen-fuer-workouts.md)). `CACHE_NAME` auf `fitlog-v299`.
+
 ## 2026-12-23 (Zahlen in den Wochenbalken)
 
 ### Changed

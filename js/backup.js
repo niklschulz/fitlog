@@ -14,10 +14,16 @@
 // damit jeder Aufrufer geschützt ist; parseBackup verwirft ihn zusätzlich aus
 // älteren Dateien, und der Import fasst das lokale Profil nie an.
 
+import { normalizeIds } from './recordIds.js';
+import { DATA_TABLES } from './journal.js';
+
 export const BACKUP_APP = 'fitlog';
 export const BACKUP_FORMAT_VERSION = 1;
 
 export class BackupError extends Error {}
+
+// Die Merkliste (ADR 0052) ist Zustand des Geräts und gehört nicht ins Backup.
+const dataTables = (db) => db.tables.filter((t) => DATA_TABLES.includes(t.name));
 
 // Profil ohne Token (Username ist kein Geheimnis); null bleibt null.
 export function stripToken(profile) {
@@ -29,8 +35,8 @@ export function stripToken(profile) {
 // `profile`/`settings`: aktueller Stand aus getProfile()/getSettings().
 export async function buildBackup(db, { profile, settings }) {
   const data = {};
-  await db.transaction('r', db.tables, async () => {
-    for (const table of db.tables) {
+  await db.transaction('r', dataTables(db), async () => {
+    for (const table of dataTables(db)) {
       data[table.name] = await table.toArray();
     }
   });
@@ -61,7 +67,7 @@ export function parseBackup(text, db) {
   if (!Number.isInteger(backup.formatVersion) || backup.formatVersion > BACKUP_FORMAT_VERSION) {
     throw new BackupError('Das Backup stammt aus einer neueren Fitlog-Version und kann nicht importiert werden.');
   }
-  for (const table of db.tables) {
+  for (const table of dataTables(db)) {
     const rows = backup.data[table.name];
     if (!Array.isArray(rows)) {
       throw new BackupError(`Im Backup fehlt die Tabelle „${table.name}“.`);
@@ -70,6 +76,8 @@ export function parseBackup(text, db) {
       throw new BackupError(`Die Tabelle „${table.name}“ im Backup enthält ungültige Einträge.`);
     }
   }
+  // Ältere Dateien enthalten noch Zufalls-Kennungen (ADR 0051).
+  Object.assign(backup.data, normalizeIds(backup.data));
   // Token aus älteren Dateien nie weiterreichen.
   if (backup.profile) backup.profile = stripToken(backup.profile);
   return backup;
@@ -93,8 +101,8 @@ export function summarizeBackup(backup) {
 // Ersetzt alle Tabellen in EINER Transaktion: schlägt irgendein Schritt fehl,
 // bleibt der bisherige Datenbestand unverändert.
 export async function replaceAllData(db, backup) {
-  await db.transaction('rw', db.tables, async () => {
-    for (const table of db.tables) {
+  await db.transaction('rw', dataTables(db), async () => {
+    for (const table of dataTables(db)) {
       await table.clear();
       await table.bulkAdd(backup.data[table.name]);
     }
