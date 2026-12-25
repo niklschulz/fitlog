@@ -31,7 +31,21 @@ export function getSettings() {
 export function saveSettings(settings) {
   const changed = JSON.stringify({ ...getSettings(), ...settings }) !== JSON.stringify(getSettings());
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  if (changed) localStorage.setItem(CHANGED_AT_KEY, new Date().toISOString());
+  if (changed) {
+    localStorage.setItem(CHANGED_AT_KEY, new Date().toISOString());
+    listeners.forEach((listener) => listener());
+  }
+}
+
+const listeners = new Set();
+export function onSettingsChanged(listener) {
+  listeners.add(listener);
+}
+
+// Stand vom Server übernehmen: mit dessen Zeitpunkt und ohne erneutes Senden.
+export function applyRemoteSettings(values, changedAt) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...getSettings(), ...values }));
+  localStorage.setItem(CHANGED_AT_KEY, changedAt);
 }
 
 // '' = auf diesem Gerät noch nie geändert.

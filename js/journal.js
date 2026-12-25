@@ -24,6 +24,26 @@ export function withoutJournal(db, tables, fn) {
   });
 }
 
+const listeners = new Set();
+export function onJournal(listener) {
+  listeners.add(listener);
+}
+
+// Merkt den gesamten Bestand vor, mit dem Änderungsstand des Datensatzes (ohne
+// Zeitstempel: ganz alt), damit er keine spätere Änderung überschreibt.
+// `source` ist die Datenbank oder eine Upgrade-Transaktion.
+export async function journalAll(source) {
+  for (const name of DATA_TABLES) {
+    const rows = await source.table(name).toArray();
+    await source.table(JOURNAL_TABLE).bulkPut(
+      rows
+        // Unveränderte Standard-Übungen bringt jedes Gerät selbst mit.
+        .filter((row) => !(row.isBuiltin && !row.note))
+        .map((row) => changeEntry(name, row.id, false, row.updatedAt ?? row.createdAt ?? new Date(0).toISOString()))
+    );
+  }
+}
+
 export function installJournal(db) {
   db.use({
     stack: 'dbcore',
@@ -71,6 +91,7 @@ async function mutateAndNote(core, table, name, req) {
     .map((id) => changeEntry(name, id, deleted));
   if (entries.length > 0) {
     await core.table(JOURNAL_TABLE).mutate({ type: 'put', trans: req.trans, values: entries });
+    listeners.forEach((listener) => listener());
   }
   return response;
 }

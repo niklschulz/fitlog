@@ -7,3 +7,6 @@ drafts/media/
 
 # Lokale Claude-Code-Konfiguration (enthält absolute lokale Pfade), nicht ins öffentliche Repo.
 .claude/
+
+# Datenbank des Servers (Anmeldenamen, später Trainingsdaten) - nie ins Repo.
+server/data/

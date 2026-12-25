@@ -180,6 +180,12 @@ export async function render(container) {
 // raiseNavAboveSheet()-Aufruf - hier wird er exakt einmal pro betroffenem
 // Sheet ausgeglichen, nicht pauschal (s. js/sheet.js zur Zähl-Logik, die
 // gleichzeitig offene Stapel-Sheets wie Übungen+Übungs-Detail erlaubt).
+// Nach einem Abgleich: mit unverändertem Zustand neu zeichnen. Aufgerufen nur,
+// wenn keine Unterseite und kein Sheet offen ist (js/syncController.js).
+export function refresh() {
+  return paint();
+}
+
 export function unmount() {
   renderEpoch++;
   removePageLayer();

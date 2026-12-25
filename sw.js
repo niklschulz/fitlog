@@ -1,6 +1,6 @@
 // App-Shell-Caching für vollständige Offline-Nutzung (s. Konzept Abschnitt 6).
 // Cache-Name bei Änderungen an der Datei-Liste hochzählen, damit Clients aktualisieren.
-const CACHE_NAME = 'fitlog-v300';
+const CACHE_NAME = 'fitlog-v301';
 // Cache Storage gilt je Origin, nicht je App: Beim Aufräumen nur Caches mit
 // diesem Präfix anfassen, alle anderen können fremden Apps gehören.
 const CACHE_PREFIX = 'fitlog-';
@@ -34,7 +34,8 @@ const APP_SHELL = [
   './js/exerciseFilter.js',
   './js/exerciseSheetParts.js',
   './js/vendor/dexie.min.js',
-  './js/profile.js',
+  './js/sync.js',
+  './js/syncController.js',
   './js/backup.js',
   './js/settings.js',
   './js/pr.js',

@@ -5,7 +5,8 @@
 import { computePRs } from './pr.js';
 import { parseISODate, toISODate, addDays, mondayOf } from './dates.js';
 import { workoutIdFor, workoutExerciseIdFor, normalizeIds } from './recordIds.js';
-import { installJournal, withoutJournal, changeEntry, DATA_TABLES, JOURNAL_TABLE } from './journal.js';
+import { installJournal, withoutJournal, journalAll, JOURNAL_TABLE } from './journal.js';
+import { SYNC_TABLE } from './sync.js';
 
 // Reine Datums-Helfer liegen in dates.js; Views importieren sie weiter von hier.
 export { toISODate, addDays, mondayOf };
@@ -114,21 +115,13 @@ db.version(7)
   });
 
 // v8: Merkliste für den Abgleich (ADR 0052). Der vorhandene Bestand wird
-// einmal komplett vorgemerkt, mit dem Änderungsstand des Datensatzes (ohne
-// Zeitstempel: ganz alt), damit er keine spätere Änderung überschreibt.
+// einmal komplett vorgemerkt.
 db.version(8)
   .stores({ [JOURNAL_TABLE]: 'key' })
-  .upgrade(async (tx) => {
-    for (const name of DATA_TABLES) {
-      const rows = await tx.table(name).toArray();
-      await tx.table(JOURNAL_TABLE).bulkPut(
-        rows
-          // Unveränderte Standard-Übungen bringt jedes Gerät selbst mit.
-          .filter((row) => !(row.isBuiltin && !row.note))
-          .map((row) => changeEntry(name, row.id, false, row.updatedAt ?? row.createdAt ?? new Date(0).toISOString()))
-      );
-    }
-  });
+  .upgrade((tx) => journalAll(tx));
+
+// v9: Stand des Abgleichs auf diesem Gerät (ADR 0055), ein Datensatz.
+db.version(9).stores({ [SYNC_TABLE]: 'key' });
 
 export function generateId() {
   return crypto.randomUUID();

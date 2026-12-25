@@ -34,7 +34,7 @@ test('Upgrade von Version 5: Daten bleiben erhalten, Indizes und feste Kennungen
   old.close();
 
   await db.open();
-  assert.equal(db.verno, 8);
+  assert.equal(db.verno, 9);
   const id = `workout-${day}`;
   assert.deepEqual(await db.workouts.toArray(), [
     { id, routineId: 'r1', date: day, createdAt: stamp('09'), updatedAt: stamp('11') },

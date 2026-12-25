@@ -8,7 +8,7 @@
 | Styling | Tailwind CSS 3.4, vorkompiliert (`css/tailwind.css`) | Einmaliger CLI-Lauf, kein laufender Build. Begründung: [ADR 0030](decisions/0030-tailwind-vorkompiliert.md) (löst [ADR 0002](decisions/0002-tailwind-play-cdn.md) ab) |
 | Datenhaltung | IndexedDB via Dexie.js | Einzige Datenquelle, UUID-basiert. Begründung: [ADR 0003](decisions/0003-dexie-uuid-datenmodell.md) |
 | Hosting | GitHub Pages | Öffentliches Repo. Begründung: [ADR 0005](decisions/0005-github-pages-hosting.md) |
-| Backend | Keins (Stand: aktuell) | Geplant, s. "Sync & Infrastruktur" unten |
+| Backend | Grundgerüst in `server/`, noch nicht in Betrieb | s. "Sync & Infrastruktur" unten |
 
 ## Projektstruktur
 
@@ -49,7 +49,8 @@ fitlog/
 │   ├── pr.js              Reine PR-Berechnung (computePRs), ohne DOM/Dexie, s. ADR 0025
 │   ├── muscleStats.js     Reine Berechnung Frequenz/Sätze pro Muskel (getStatsRange,
 │   │                       computeMuscleStats), ohne DOM/Dexie, s. ADR 0027
-│   ├── profile.js         localStorage-Layer für Username/Token (Profil-Tab)
+│   ├── sync.js            Abgleich mit dem Server (ADR 0055), ohne DOM
+│   ├── syncController.js  Wann abgeglichen und neu gezeichnet wird
 │   ├── settings.js        Geräte-lokale Einstellungen in localStorage (Standardanzahl Sätze,
 │   │                       Wochenziel, Favoriten im Statistik-Tab)
 │   ├── backup.js          Export/Import als JSON-Backup (ADR 0034)
@@ -139,9 +140,9 @@ IndexedDB bleibt auch nach Einführung eines Syncs die primäre Datenquelle ("So
 
 Das Backend soll auf einem Raspberry Pi laufen, erreichbar über Tailscale (privates Mesh-VPN, kein offener Router-Port). **Konkrete Infrastruktur-Details (Tailnet-Name, Geräte-Hostnames, IP-Adressen, Ports, SSH-Zugang) werden bewusst nicht in diesem öffentlichen Repo dokumentiert**, sondern im separaten privaten Repo `fitlog-infra`. Grund: dieses Repo ist public.
 
-**Nutzertrennung**: Die App wird künftig von mehreren Personen genutzt; deren Daten müssen server-seitig getrennt bleiben. Geplanter Mechanismus: Bearer-Token pro Person (vom Pi per CLI-Skript generiert, einmalig im neuen "Profil"-Tab hinterlegt), keine Passwörter/Sessions — die eigentliche Zugriffskontrolle läuft über die Tailscale-Netzwerkgrenze, der Token dient nur der Zuordnung. Details und Begründung: [ADR 0006](decisions/0006-token-basierte-nutzertrennung.md). Der Profil-Tab existiert bereits im Frontend (lokal gespeichert über `localStorage`), auch wenn der Sync selbst mangels Backend noch inaktiv ist.
+**Server** (`server/`, gebaut, noch nicht in Betrieb): liefert die App-Dateien aus, erkennt Personen an der Tailscale-Identität ([ADR 0053](decisions/0053-server-und-zugang-ueber-tailscale.md)) und führt mit `POST api/sync` die Änderungen mehrerer Geräte zusammen ([ADR 0054](decisions/0054-zusammenfuehren-auf-dem-server.md)). Freischalten mit `server/fitlog-user.js`, lokal starten mit `npm run server`. Container und tägliche Kopie: [ADR 0056](decisions/0056-betrieb-im-container.md).
 
-**Offener Punkt vor Sync-Aktivierung**: Der Token liegt aktuell im Klartext in `localStorage` und wird im Profil-Tab unmaskiert angezeigt (`js/profile.js`, `js/views/profile.js`). Solange der Token nirgends für echte Netzwerk-Requests verwendet wird, ist das folgenlos — sobald der Sync aber tatsächlich gebaut wird, braucht es dafür ein eigenes Threat Model: Widerrufbarkeit/Rotation des Tokens, minimale Berechtigung, und eine Einschätzung, dass ein Browser-PWA-Client generell keinen vollständig XSS-sicheren Speicher für einen dauerhaft mächtigen Bearer-Token bietet. Der Token landet nicht im JSON-Backup ([ADR 0034](decisions/0034-export-import-json-backup.md), Nachtrag). Nicht vor Sync-Beginn vergessen.
+**App:** gleicht ab, sobald `api/me` antwortet; über GitHub Pages bleibt der Abgleich aus ([ADR 0055](decisions/0055-abgleich-in-der-app.md)).
 
 **Feste Kennungen:** Workouts und Workout-Übungen haben seit Schema-Version 7 Kennungen aus Datum bzw. Übung, damit mehrere Geräte keine Doppelten erzeugen ([ADR 0051](decisions/0051-feste-kennungen-fuer-workouts.md)).
 
@@ -164,13 +165,17 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 
 ## Backup (Export/Import)
 
-`js/backup.js` ([ADR 0034](decisions/0034-export-import-json-backup.md)) schreibt alle Daten-Tabellen der aktiven Datenbank sowie Username und Einstellungen in eine JSON-Datei und liest sie wieder ein. Der Sync-Token ist nicht Teil des Backups: `buildBackup` entfernt ihn (`stripToken`), `parseBackup` verwirft ihn aus älteren Dateien, und der Import lässt das lokale Profil unverändert (Nachtrag 2026-11-06 im ADR). Der Import ersetzt den gesamten Bestand in einer Dexie-Transaktion; die Dexie-Instanz kommt als Parameter herein, damit die Logik in Node testbar ist. Die Oberfläche (Abschnitt „Daten“ im Profil-Tab, Teilen per Web Share API bzw. Download, Vorschau im Action Sheet) liegt in `js/views/profile.js`; Funktionsbeschreibung in [features.md](features.md).
+`js/backup.js` ([ADR 0034](decisions/0034-export-import-json-backup.md)) schreibt alle Daten-Tabellen der aktiven Datenbank sowie die Einstellungen in eine JSON-Datei und liest sie wieder ein. Der Sync-Token ist nicht Teil des Backups: `buildBackup` entfernt ihn (`stripToken`), `parseBackup` verwirft ihn aus älteren Dateien, und der Import lässt das lokale Profil unverändert (Nachtrag 2026-11-06 im ADR). Der Import ersetzt den gesamten Bestand in einer Dexie-Transaktion; die Dexie-Instanz kommt als Parameter herein, damit die Logik in Node testbar ist. Die Oberfläche (Abschnitt „Daten“ im Profil-Tab, Teilen per Web Share API bzw. Download, Vorschau im Action Sheet) liegt in `js/views/profile.js`; Funktionsbeschreibung in [features.md](features.md).
 
 ## Tests
 
 `npm test` startet den eingebauten Node-Test-Runner (`node --test`); `fake-indexeddb` simuliert IndexedDB. Die Tests in `tests/` decken nur Datenlogik ab:
 
 - `db.test.js` — heikle Funktionen in `js/db.js` (Löschkaskaden, Routine-Wechsel, Tages-Workout-Eindeutigkeit, Notizen)
+- `dbBackup.test.js` — tägliche Kopie der Datenbank
+- `sync-client.test.js` — Abgleich zweier Geräte gegen den echten Server
+- `sync.test.js` — Zusammenführungs-Regeln des Servers
+- `server.test.js` — Zugangsprüfung, Sperren, Schutz bei Änderungen, nur App-Dateien
 - `backup.test.js` — Export/Import (Round-Trip, Validierung, Import schlägt fehl ohne den Bestand zu ändern)
 - `pr.test.js` — PR-Berechnung (`js/pr.js`)
 - `db-migration.test.js` — Schema-Upgrade von Version 5 auf 8 ohne Datenverlust

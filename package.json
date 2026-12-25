@@ -1,9 +1,11 @@
 {
   "name": "fitlog-tests",
   "private": true,
+  "engines": { "node": ">=24" },
   "type": "module",
   "description": "Nur Dev-Tooling (Datenlogik-Tests für js/db.js, einmaliger Tailwind-CSS-Build) - betrifft nicht die Auslieferung der App selbst, die weiterhin ohne laufenden Build-Prozess auskommt (s. ADR 0002/0030, CLAUDE.md).",
   "scripts": {
+    "server": "node server/index.js",
     "test": "node --test",
     "check": "node scripts/check-repo.js",
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.input.css -o css/tailwind.css --minify"

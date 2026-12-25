@@ -191,6 +191,8 @@ function createPageLayer(list) {
 // und wird abgedunkelt, die neue Seiten-Ebene schiebt sich von rechts darüber -
 // das Gegenstück zur Zurück-Geste. `renderFn(layer)` zeichnet die neue Seite in
 // die Ebene; der echte Container der Übersicht bleibt unberührt darunter.
+export const isPageOpen = () => Boolean(pageLayer) || transitioning;
+
 export function openPage(list, renderFn) {
   if (transitioning || pageLayer) return;
   const layer = createPageLayer(list);

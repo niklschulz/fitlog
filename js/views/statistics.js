@@ -68,6 +68,12 @@ export function render(container) {
 // einen unbeantworteten lockBodyScroll()/raiseNavAboveSheet()-Aufruf, der
 // beim Tab-Wechsel (Bottom-Nav liegt über dem Sheet) ausgeglichen werden
 // muss, s. js/sheet.js.
+// Nach einem Abgleich: mit unverändertem Zustand neu zeichnen. Aufgerufen nur,
+// wenn keine Unterseite und kein Sheet offen ist (js/syncController.js).
+export function refresh() {
+  return paint();
+}
+
 export function unmount() {
   exerciseDetail.unmount();
   removePageLayer();

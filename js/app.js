@@ -1,5 +1,6 @@
 import { db, seedBuiltinExercises } from './db.js';
 import { realignSegmentedIndicators } from './utils.js';
+import { startSync } from './syncController.js';
 import * as workout from './views/workout.js';
 import * as statistics from './views/statistics.js';
 import * as profile from './views/profile.js';
@@ -154,11 +155,15 @@ async function requestPersistentStorage() {
 
 requestPersistentStorage();
 
+// Rest des früheren Profils mit Token (ADR 0053): wird nicht mehr gebraucht.
+localStorage.removeItem('fitlog:profile');
+
 db.open()
   // Standard-Übungen (s. ADR 0021) müssen vor dem ersten Rendern vorhanden
   // sein, damit die Übungs-Liste nicht erst kurz unvollständig aufblitzt.
   .then(() => seedBuiltinExercises())
   .then(() => showView('workout'))
+  .then(() => startSync({ refresh: () => views[currentViewName].refresh?.() }))
   .catch((err) => {
     console.error('Fitlog: IndexedDB konnte nicht geöffnet werden', err);
     viewContainer.innerHTML = `

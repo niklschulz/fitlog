@@ -2,6 +2,30 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-25 (Betrieb vorbereiten)
+
+### Added
+- Container-Datei und tägliche Kopie der Datenbank ([ADR 0056](decisions/0056-betrieb-im-container.md)).
+- Rückfrage, bevor ein Gerät erstmals mit einem Konto verbunden wird.
+
+## 2026-12-25 (Abgleich in der App)
+
+### Added
+- Die App gleicht sich mit dem eigenen Server ab; der Profil-Tab zeigt Status und letzten Zeitpunkt ([ADR 0055](decisions/0055-abgleich-in-der-app.md)). Ohne Server ändert sich nichts. Schema-Version 9, `CACHE_NAME` auf `fitlog-v301`.
+
+### Removed
+- Profil mit Benutzername und Token.
+
+## 2026-12-25 (Abgleich auf dem Server)
+
+### Added
+- `POST api/sync`: führt die Änderungen mehrerer Geräte zusammen und liefert nur Neues. Die App nutzt ihn noch nicht ([ADR 0054](decisions/0054-zusammenfuehren-auf-dem-server.md)).
+
+## 2026-12-25 (Server-Grundgerüst)
+
+### Added
+- Server unter `server/`: liefert die App aus, erkennt Personen an der Tailscale-Identität, Befehl `fitlog-user` zum Freischalten und Sperren. Noch ohne Abgleich und noch nicht in Betrieb ([ADR 0053](decisions/0053-server-und-zugang-ueber-tailscale.md)). An der App ändert sich nichts.
+
 ## 2026-12-25 (Merkliste für den Abgleich)
 
 ### Added

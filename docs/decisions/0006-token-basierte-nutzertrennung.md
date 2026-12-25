@@ -1,6 +1,8 @@
 # 0006 – Token-basierte Nutzertrennung für den späteren Sync
 
-**Status:** Gültig
+**Status:** Überholt durch ADR 0053
+
+Am 2026-12-25 durch [ADR 0053](0053-server-und-zugang-ueber-tailscale.md) abgelöst: Die Person wird über die Tailscale-Identität erkannt. Der Profil-Reiter zeigt das Token-Feld bis zum Abgleich noch an.
 
 ## Kontext
 
