@@ -3,6 +3,7 @@ import { getSettings, saveSettings } from '../settings.js';
 import { showActionSheet } from '../actionSheet.js';
 import { COMMIT } from '../build.js';
 import { escapeHtml, CARD, LIST_ROW } from '../utils.js';
+import { formatNumber } from '../numbers.js';
 import { db, toISODate } from '../db.js';
 import { formatDateDotted } from '../dates.js';
 import { buildBackup, parseBackup, summarizeBackup, replaceAllData, BackupError } from '../backup.js';
@@ -262,7 +263,7 @@ async function importData(file) {
     const range = s.firstDate ? `, ${formatDateDotted(s.firstDate)} – ${formatDateDotted(s.lastDate)}` : '';
     const when = s.exportedAt ? ` vom ${formatDateDotted(s.exportedAt)}` : '';
     const confirmed = await showActionSheet({
-      message: `Backup${when}: ${s.workoutCount} Workouts, ${s.setCount} Sätze, ${s.exerciseCount} Übungen, ${s.routineCount} Routinen${range}. Alle aktuellen Daten werden ersetzt${getSyncInfo().login ? ', auch auf deinen anderen Geräten' : ''}.`,
+      message: `Backup${when}: ${formatNumber(s.workoutCount)} Workouts, ${formatNumber(s.setCount)} Sätze, ${formatNumber(s.exerciseCount)} Übungen, ${formatNumber(s.routineCount)} Routinen${range}. Alle aktuellen Daten werden ersetzt${getSyncInfo().login ? ', auch auf deinen anderen Geräten' : ''}.`,
       actionLabel: 'Daten ersetzen',
     });
     if (!confirmed) return;

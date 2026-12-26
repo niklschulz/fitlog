@@ -44,6 +44,10 @@ Regeln:
 
 `uppercase` ist nie Teil von `text-label`, sondern wird je Einsatzort gesetzt. Inputs haben global `font-size: 16px` (sonst zoomt iOS beim Fokus).
 
+## Zahlen
+
+Dezimalkomma und Tausenderpunkt, ohne überflüssige Nullen ("72,5 kg", "11.219 kg"). Jede sichtbare Zahl und jedes Zahlenfeld läuft über `formatNumber()` / `parseNumber()` in `js/numbers.js`. Felder, die Kommazahlen oder Tausender zeigen können, sind `type="text"` mit `inputmode`, nicht `type="number"`. Jahreszahlen, Kalenderwochen und Versionsnummern bekommen keinen Tausenderpunkt.
+
 ## Radien
 
 | Klasse | Wert | Verwendung |

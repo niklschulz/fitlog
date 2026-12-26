@@ -19,14 +19,15 @@ import { todayISODate } from './db.js';
 import { escapeHtml, renderRangeControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, renderPRIcon, CARD } from './utils.js';
 import { computePersonalBests, computeMaxWeightSeries, computeMaxRepsSeries, computeOneRmSeries, computeVolumeSeries, computeRepsTable } from './exerciseStats.js';
 import { formatVolumeTick } from './weeklyVolume.js';
+import { formatNumber } from './numbers.js';
 import { buildYAxis, buildTimeAxis, renderLineChart, renderChartGuide, nearestIndexByX } from './lineChart.js';
 import { formatDate as formatDateVariant } from './dates.js';
 
-const formatNumber = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+const formatValue = (n) => formatNumber(n, 2);
 // 1RM ist eine Schätzung: eine Nachkommastelle (",0" entfällt)
-const formatOneRm = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const formatOneRm = (n) => formatNumber(n, 1);
 // Y-Ticks und Kopfzahl: bis zu zwei Nachkommastellen (2,5-kg-Scheiben), ",0" entfällt
-const formatTick = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+const formatTick = (n) => formatNumber(n, 2);
 
 // Das Jahr steht immer dabei (Nutzer-Vorgabe) - Zeiträume und Bestwerte
 // können über Jahre zurückreichen.
@@ -59,25 +60,25 @@ const CHART_METRICS = [
     // Schritte ab 100
     tickLabel: formatVolumeTick,
     minStepFor: (domainMax) => (domainMax >= 1000 ? 100 : 1),
-    format: (n) => formatNumber(n),
+    format: (n) => formatValue(n),
   },
   {
     key: 'maxWeight',
     label: 'Gewicht',
     unit: 'kg',
     series: computeMaxWeightSeries,
-    detail: (p) => (p.reps ? detailSpan(`x${p.reps}`) : ''),
+    detail: (p) => (p.reps ? detailSpan(`x${formatValue(p.reps)}`) : ''),
     minStep: 0,
-    format: (n) => formatNumber(n),
+    format: (n) => formatValue(n),
   },
   {
     key: 'maxReps',
     label: 'Reps',
     unit: 'Reps',
     series: computeMaxRepsSeries,
-    detail: (p) => detailSpan(`${formatNumber(p.weight)} kg`),
+    detail: (p) => detailSpan(`${formatValue(p.weight)} kg`),
     minStep: 1,
-    format: (n) => formatNumber(n),
+    format: (n) => formatValue(n),
   },
 ];
 
@@ -131,9 +132,9 @@ function renderPersonalBests(bests) {
       </div>
       <div class="${CARD} !py-0 divide-y divide-divider">
         ${renderBestRow(BEST_ICONS.oneRm, '1RM', o, o ? `${formatOneRm(o.oneRm)} kg` : '')}
-        ${renderBestRow(BEST_ICONS.weight, 'Gewicht', w, w ? `${formatNumber(w.weight)} kg <span class="text-muted">(x${escapeHtml(w.reps)})</span>` : '')}
-        ${renderBestRow(BEST_ICONS.volume, 'Volumen', v, v ? `${formatNumber(v.volume)} kg` : '')}
-        ${renderBestRow(BEST_ICONS.reps, 'Reps', r, r ? `${escapeHtml(r.reps)} Reps <span class="text-muted">(${formatNumber(r.weight)} kg)</span>` : '')}
+        ${renderBestRow(BEST_ICONS.weight, 'Gewicht', w, w ? `${formatValue(w.weight)} kg <span class="text-muted">(x${formatValue(w.reps)})</span>` : '')}
+        ${renderBestRow(BEST_ICONS.volume, 'Volumen', v, v ? `${formatValue(v.volume)} kg` : '')}
+        ${renderBestRow(BEST_ICONS.reps, 'Reps', r, r ? `${formatValue(r.reps)} Reps <span class="text-muted">(${formatValue(r.weight)} kg)</span>` : '')}
       </div>
     </div>
   `;
@@ -150,7 +151,7 @@ const REPS_GRID = 'grid grid-cols-[2rem_4rem_2.75rem_1fr] items-center gap-2';
 function renderRepsRow({ reps, percent, weight, best }) {
   const estimate = weight === null ? '<span class="text-muted">–</span>' : `${formatOneRm(weight)} kg`;
   const performance = best
-    ? `<span class="text-body text-ink">${formatNumber(best.weight)} kg <span class="text-muted">(x${escapeHtml(best.reps)})</span></span>
+    ? `<span class="text-body text-ink">${formatValue(best.weight)} kg <span class="text-muted">(x${formatValue(best.reps)})</span></span>
        <span class="text-label uppercase text-muted">${escapeHtml(formatDate(best.date, { weekday: true }))}</span>`
     : `<span class="text-body text-muted">–</span>`;
   return `
@@ -221,7 +222,7 @@ export function createStatsPanel() {
     const selected = state.selectedIndex ?? series.length - 1;
     chartView = { metric, series, xPcts };
     const last = series[series.length - 1];
-    const ariaLabel = `${metric.label}, ${series.length} ${series.length === 1 ? 'Trainingstag' : 'Trainingstage'}, zuletzt ${metric.format(last.value)} ${metric.unit} am ${formatDate(last.date)}`;
+    const ariaLabel = `${metric.label}, ${formatValue(series.length)} ${series.length === 1 ? 'Trainingstag' : 'Trainingstage'}, zuletzt ${metric.format(last.value)} ${metric.unit} am ${formatDate(last.date)}`;
     return `
       <div class="${CARD} flex flex-col gap-4">
         <div id="stat-chart-header" class="flex flex-col gap-1">${renderChartHeader(metric, series[selected])}</div>

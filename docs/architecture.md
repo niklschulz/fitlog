@@ -35,6 +35,7 @@ fitlog/
 │   │                       zwischen Workout- und Statistik-Tab (s. unten)
 │   ├── noteSheet.js       Notiz-Sheet (Notiz pro Übung und Tag), s. ADR 0035
 │   ├── plateSheet.js      Scheiben-Rechner-Sheet (Langhantel), s. ADR 0044
+│   ├── numbers.js         Zahlen anzeigen und einlesen (Dezimalkomma, Tausenderpunkt), ohne DOM/Dexie
 │   ├── plates.js          Reine Rechenlogik des Scheiben-Rechners (Gesamtgewicht, Limit, Eingabe-Prüfung), ohne DOM/Dexie
 │   ├── exerciseInfo.js    Übungs-Infos (primäre/sekundäre Muskeln), eine Quelle für Übungs-Detail-Sheet
 │   │                       und Info-Reiter der Statistik-Übungs-Seite
@@ -182,6 +183,7 @@ Die Übungs-Sheets in Workout- und Statistik-Tab teilen Hülle, Suchleiste, Musk
 - `journal.test.js` — Merkliste: alle Schreibwege, Abbruch, Standard-Übungen, Import
 - `recordIds.test.js` — feste Kennungen, alte Backups, keine Doppelten
 - `exerciseStats.test.js` — Zeitraum, persönliche Bestwerte und Maximalgewicht-Serie (`js/exerciseStats.js`)
+- `numbers.test.js` — Zahlenschreibweise und Einlesen der Eingabefelder (`js/numbers.js`)
 - `weeklyVolume.test.js` — Wochenvolumen, gleitender Durchschnitt und Wochen-Achse (`js/weeklyVolume.js`)
 - `workoutCounts.test.js` — Kennzahlen, Wochen-/Monatsbalken, wählbare Jahre, Y-Achse (`js/workoutCounts.js`)
 - `lineChart.test.js` — Achsen, Labels, Zeit-Achse, Punkt-Auswahl (`js/lineChart.js`)

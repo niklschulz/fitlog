@@ -4,6 +4,8 @@
 // (getestet in tests/plates.test.js). Eine Scheiben-Liste gehört immer zu
 // EINER Seite; der Aufrufer hält je eine Liste für links und rechts.
 
+import { formatNumber } from './numbers.js';
+
 // Verfügbare Scheiben in kg, aufsteigend (feste Auswahl, s. ADR 0044).
 export const PLATE_WEIGHTS = [1.25, 2.5, 5, 10, 15, 20, 25];
 
@@ -62,5 +64,5 @@ export function parseBarWeight(input) {
 
 // Deutsche Schreibweise ohne überflüssige Nullen: 42,5 / 20 / 1,25.
 export function formatKg(value) {
-  return String(round2(value)).replace('.', ',');
+  return formatNumber(round2(value));
 }

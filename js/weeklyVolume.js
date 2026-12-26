@@ -3,6 +3,7 @@
 // (4 Kalenderwochen, ADR 0023/0026) und Achsen-Beschriftung. Das Tick-Format
 // nutzt auch der Chip "Volumen" der Übungs-Statistik. Reine Funktionen ohne
 // DOM- und Dexie-Zugriff; getestet in tests/weeklyVolume.test.js.
+import { formatNumber } from './numbers.js';
 import { formatDate, addDays, mondayOf } from './dates.js';
 import { pickLabelIndices, layoutAxisLabels, leftWithEdgeMargin } from './lineChart.js';
 
@@ -20,10 +21,10 @@ export function isoWeekNumber(mondayDateStr) {
   return 1 + Math.round((thursday - firstThursday) / (7 * 86400000));
 }
 
-// "4800" -> "4,8k" (deutsches Dezimalkomma), sonst unverändert.
+// "4800" -> "4,8k", darunter die gerundete Zahl.
 export function formatVolumeTick(value) {
-  if (value >= 1000) return `${(Math.round(value / 100) / 10).toString().replace('.', ',')}k`;
-  return `${Math.round(value)}`;
+  if (value >= 1000) return `${formatNumber(Math.round(value / 100) / 10, 1)}k`;
+  return formatNumber(Math.round(value));
 }
 
 const VOLUME_MA_WINDOW = 4; // Moving-Average-Fenster, Kalenderwochen - für ALLE Reiter gleich (ADR 0026)

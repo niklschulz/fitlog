@@ -19,6 +19,7 @@ import {
   BTN_SECONDARY,
   CARD,
 } from '../utils.js';
+import { formatNumber, parseNumber } from '../numbers.js';
 import { createStatsPanel } from '../exerciseStatsPanel.js';
 import { openNoteSheet, unmountNoteSheet } from '../noteSheet.js';
 import { openPlateSheet, unmountPlateSheet } from '../plateSheet.js';
@@ -205,14 +206,13 @@ function formatShortDate(dateStr) {
 
 function renderStepperRow(field, label, value) {
   const inputMode = field === 'weight' ? 'decimal' : 'numeric';
-  const step = field === 'weight' ? '0.5' : '1';
 
   return `
     <div class="flex flex-col items-center gap-2">
       <span class="text-label uppercase text-muted">${label}</span>
       <div class="flex items-center gap-2">
         <button data-stepper="${field}" data-delta="-1" type="button" class="stepper-btn tap-feedback w-8 h-8 rounded-lg bg-raised text-ink text-lg font-semibold flex items-center justify-center flex-shrink-0">−</button>
-        <input id="detail-${field}-input" type="number" inputmode="${inputMode}" step="${step}" min="0" value="${escapeHtml(value)}" class="w-16 text-center bg-base rounded-btn py-2 text-ink" />
+        <input id="detail-${field}-input" type="text" inputmode="${inputMode}" autocomplete="off" value="${value === '' ? '' : formatNumber(value)}" class="w-16 text-center bg-base rounded-btn py-2 text-ink" />
         <button data-stepper="${field}" data-delta="1" type="button" class="stepper-btn tap-feedback w-8 h-8 rounded-lg bg-raised text-ink text-lg font-semibold flex items-center justify-center flex-shrink-0">+</button>
       </div>
     </div>
@@ -368,9 +368,9 @@ function wireEvents() {
       const field = btn.dataset.stepper;
       const delta = Number(btn.dataset.delta);
       const input = currentContainer.querySelector(`#detail-${field}-input`);
-      const current = parseFloat(input.value) || 0;
+      const current = parseNumber(input.value) || 0;
       const next = Math.max(0, current + delta);
-      input.value = field === 'reps' ? Math.round(next) : next;
+      input.value = formatNumber(field === 'reps' ? Math.round(next) : next);
     });
   });
 
@@ -398,7 +398,7 @@ function wireEvents() {
       // - das würde das Formular aus der Datenbank neu füllen.
       onApply: (kg) => {
         const input = currentContainer?.querySelector('#detail-weight-input');
-        if (input) input.value = String(kg);
+        if (input) input.value = formatNumber(kg);
       },
     });
   });
@@ -417,8 +417,8 @@ function wireEvents() {
   });
 
   currentContainer.querySelector('#detail-save-btn')?.addEventListener('click', async () => {
-    const weight = parseFloat(currentContainer.querySelector('#detail-weight-input').value);
-    const reps = parseInt(currentContainer.querySelector('#detail-reps-input').value, 10);
+    const weight = parseNumber(currentContainer.querySelector('#detail-weight-input').value);
+    const reps = Math.trunc(parseNumber(currentContainer.querySelector('#detail-reps-input').value));
     if (Number.isNaN(weight) || Number.isNaN(reps)) return;
 
     const entry = await db.workoutExercises.get(state.entryId);

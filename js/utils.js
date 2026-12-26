@@ -5,6 +5,8 @@
 // die Views in ihre Template-Strings interpolieren, ist der Weg ohne
 // Build-Schritt, der denselben Zweck erfüllt: eine einzige Stelle pro
 // Muster statt an jeder Verwendung von Hand kopierter Klassen-Ketten.
+import { formatNumber } from './numbers.js';
+
 export const BTN_PRIMARY = 'bg-accent text-base font-semibold rounded-btn';
 
 // Form-Input (s. design-system.md, "Input"): Hintergrund bewusst nicht Teil
@@ -369,10 +371,10 @@ export function positionSegmentedIndicator(container, { fromRect = null } = {}) 
 export function renderSetValues(weight, reps) {
   return `
     <span class="inline-flex items-baseline gap-1">
-      <span class="inline-block w-16 text-right">${escapeHtml(weight)}</span><span class="text-muted">kg</span>
+      <span class="inline-block w-16 text-right">${formatNumber(weight)}</span><span class="text-muted">kg</span>
     </span>
     <span class="inline-flex items-baseline gap-1">
-      <span class="inline-block w-8 text-right">${escapeHtml(reps)}</span><span class="text-muted">Reps</span>
+      <span class="inline-block w-8 text-right">${formatNumber(reps)}</span><span class="text-muted">Reps</span>
     </span>
   `;
 }

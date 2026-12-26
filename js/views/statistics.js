@@ -12,6 +12,7 @@ import { formatDate } from '../dates.js';
 import { escapeHtml, renderRangeControl, renderSegmentedControl, positionSegmentedIndicator, measureSegmentedIndicatorRect, CARD, LIST_ROW, TEXTLINK_ACTION } from '../utils.js';
 import { buildYAxis, renderLineChart } from '../lineChart.js';
 import { isoWeekNumber, formatVolumeTick, computeVolumeChartStats, formatChangeSinceLabel, buildWeekAxis } from '../weeklyVolume.js';
+import { formatNumber } from '../numbers.js';
 import { computeCounters, computeWeekBuckets, computeMonthBuckets, selectableYears, countTicks } from '../workoutCounts.js';
 import { filterExercises } from '../exerciseFilter.js';
 import {
@@ -329,7 +330,7 @@ function renderVolumeSection(volumeRange, stats) {
     stats.changePct == null
       ? ''
       : `<span class="inline-flex items-baseline gap-1 whitespace-nowrap">
-           <span class="text-body ${stats.changePct >= 0 ? 'text-accent' : 'text-red-400'}">${stats.changePct >= 0 ? '+' : ''}${stats.changePct} %</span>
+           <span class="text-body ${stats.changePct >= 0 ? 'text-accent' : 'text-red-400'}">${stats.changePct >= 0 ? '+' : ''}${formatNumber(stats.changePct)} %</span>
            <span class="text-label text-muted">${formatChangeSinceLabel(stats.periods[0].weekStart, stats.tabKey)}</span>
          </span>`;
 
@@ -359,7 +360,7 @@ function renderVolumeSection(volumeRange, stats) {
       <div class="${CARD} flex flex-col gap-4">
         <div class="flex items-start justify-between gap-3">
           <div class="flex flex-col gap-1 min-w-0">
-            <span class="text-kpi text-ink whitespace-nowrap">${Math.round(stats.maLast)} <span class="text-muted text-body font-normal">kg</span></span>
+            <span class="text-kpi text-ink whitespace-nowrap">${formatNumber(Math.round(stats.maLast))} <span class="text-muted text-body font-normal">kg</span></span>
             ${changeHtml}
             <span class="text-label uppercase text-muted whitespace-nowrap">Ø Wochenvolumen</span>
           </div>
