@@ -1,7 +1,8 @@
 import { getSyncInfo, onSyncInfo } from '../syncController.js';
 import { getSettings, saveSettings } from '../settings.js';
 import { showActionSheet } from '../actionSheet.js';
-import { escapeHtml, BTN_SECONDARY, INPUT, CARD } from '../utils.js';
+import { COMMIT } from '../build.js';
+import { escapeHtml, CARD, LIST_ROW } from '../utils.js';
 import { db, toISODate } from '../db.js';
 import { formatDateDotted } from '../dates.js';
 import { buildBackup, parseBackup, summarizeBackup, replaceAllData, BackupError } from '../backup.js';
@@ -51,19 +52,51 @@ function formatBackupTime(iso) {
   return `${day} ${time} Uhr`;
 }
 
+// Gemeinsame Hülle der Outline-Icons (Strichstärke wie in der Bottom-Nav).
+function renderIcon(paths) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">${paths}</svg>`;
+}
+
+function renderIconCircle(paths, color) {
+  return `<span class="w-10 h-10 rounded-full bg-white/[0.08] ${color} flex items-center justify-center flex-shrink-0">${renderIcon(paths)}</span>`;
+}
+
+const CLOUD = '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.5A3.75 3.75 0 0 1 17.25 18z"/>';
+const CLOUD_OK = `${CLOUD}<path d="M9.5 13.5l2 2 3.5-3.5"/>`;
+const CLOUD_OFF = `${CLOUD}<path d="M4 4l16 16"/>`;
+const CLOUD_ERROR = `${CLOUD}<path d="M12 9.5v3M12 15.5h.01"/>`;
+const EXPORT_ICON = '<path d="M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>';
+const IMPORT_ICON = '<path d="M12 4v11M8 11l4 4 4-4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>';
+
+// Hantel wie im App-Icon (icons/icon-512.png), nachgezeichnet.
+const LOGO_ICON = `<svg viewBox="80 80 352 352" fill="currentColor" class="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true"><g transform="translate(256 256) rotate(-45)"><rect x="-181" y="-74" width="48" height="148" rx="18"/><rect x="-121" y="-106" width="52" height="212" rx="20"/><rect x="-72" y="-20" width="144" height="40"/><rect x="69" y="-106" width="52" height="212" rx="20"/><rect x="133" y="-74" width="48" height="148" rx="18"/></g></svg>`;
+
 // Ohne `status` läuft der erste Abgleich noch - dann nichts behaupten.
 function renderSync({ status, login, lastSyncAt }) {
   if (!status) return '';
   const noUser = !login && (status === 'unavailable' || status === 'offline');
   // Nach „Nicht jetzt“ ist niemand verbunden - dann auch keinen Namen zeigen.
   const name = status === 'unlinked' ? null : login;
+  // Grün: abgeglichen. Grau: niemand verbunden (kein Fehler). Rot: Fehler.
+  let icon = renderIconCircle(CLOUD_ERROR, 'text-red-400');
+  if (status === 'ok') icon = renderIconCircle(CLOUD_OK, 'text-accent');
+  else if (noUser || status === 'unlinked') icon = renderIconCircle(CLOUD_OFF, 'text-muted');
   return `
     <div class="flex flex-col gap-2">
       <p class="text-label-large text-muted">Synchronisierung</p>
-      <div class="${CARD} flex flex-col gap-1">
-        ${name ? `<p class="text-card-title truncate">${escapeHtml(name)}</p>` : ''}
-        <p class="text-body text-muted" role="status">${escapeHtml(noUser ? NO_USER_TEXT : SYNC_TEXT[status])}</p>
-        ${lastSyncAt ? `<p class="text-body text-muted">Letztes Backup: ${escapeHtml(formatBackupTime(lastSyncAt))}</p>` : ''}
+      <div class="${CARD} flex flex-col gap-3">
+        <div class="flex items-center gap-3">
+          ${icon}
+          <div class="min-w-0 flex flex-col gap-1">
+            ${name ? `<p class="text-card-title truncate">${escapeHtml(name)}</p>` : ''}
+            <p class="text-body text-muted" role="status">${escapeHtml(noUser ? NO_USER_TEXT : SYNC_TEXT[status])}</p>
+          </div>
+        </div>
+        ${
+          lastSyncAt
+            ? `<div class="flex flex-wrap justify-between gap-x-3 gap-y-1 pl-[52px] text-body text-muted"><span>Letztes Backup</span><span>${escapeHtml(formatBackupTime(lastSyncAt))}</span></div>`
+            : ''
+        }
       </div>
     </div>
   `;
@@ -81,7 +114,7 @@ function paint() {
       <div id="sync-section">${renderSync(getSyncInfo())}</div>
       ${renderSettings(getSettings())}
       ${renderDataSection()}
-      <p id="app-version" class="text-label text-muted text-center pt-2">Fitlog</p>
+      ${renderAppSection()}
     </div>
   `;
 
@@ -93,58 +126,72 @@ function paint() {
 // aktuellen Service-Worker-Caches (`CACHE_NAME` in sw.js, z. B. `fitlog-v247`):
 // der SW löscht beim Aktivieren alle anderen Fitlog-Caches, hier steht also immer die
 // Fassung, die der SW tatsächlich ausliefert - so lässt sich prüfen, ob er die
-// neueste schon geholt hat. Ohne SW/Cache-API (z. B. unsicherer Kontext) bleibt
-// nur der App-Name stehen.
+// neueste schon geholt hat. Dahinter der Commit, nur vom eigenen Server (ADR 0058).
+function renderAppSection() {
+  return `
+    <div class="flex flex-col gap-2">
+      <p class="text-label-large text-muted">App</p>
+      <div class="${CARD} flex items-center justify-between gap-3">
+        <p class="flex items-center gap-2 text-card-title">${LOGO_ICON}Fitlog</p>
+        <p id="app-version" class="text-body text-muted">${escapeHtml(COMMIT)}</p>
+      </div>
+    </div>
+  `;
+}
+
+// Ohne SW/Cache-API (z. B. unsicherer Kontext) bleibt die Version weg.
 async function showAppVersion() {
-  const el = currentContainer?.querySelector('#app-version');
-  if (!el || !('caches' in window)) return;
+  if (!('caches' in window)) return;
   try {
     const names = (await caches.keys()).filter((n) => /^fitlog-v\d+$/.test(n));
     if (!names.length) return;
     names.sort((a, b) => Number(b.slice(8)) - Number(a.slice(8)));
     const live = currentContainer?.querySelector('#app-version');
-    if (live) live.textContent = `Fitlog · Version ${names[0].slice(8)}`;
+    if (live) live.textContent = [`Version ${names[0].slice(8)}`, COMMIT].filter(Boolean).join(' · ');
   } catch {
     /* nur Anzeige, Fehler ignorieren */
   }
 }
 
-// Noch ohne Design-Feinschliff - reine Funktions-Umsetzung der beiden bisher
-// hart codierten Konstanten (DEFAULT_SET_COUNT in workout-exercise-detail.js,
-// WEEKLY_GOAL in statistics.js), die genau für diesen Einstellungsbereich
-// vorbereitet waren, s. js/settings.js. Speichert direkt bei `change`
-// (Blur/Enter), kein eigener Speichern-Button nötig.
+// Zahlen-Einstellung mit −/+ und direkter Eingabe. Gespeichert wird sofort,
+// ohne eigenen Speichern-Button (js/settings.js).
+function renderNumberSetting({ id, key, label, value, hint }) {
+  const button = (delta, sign, name) =>
+    `<button type="button" data-setting-step="${id}" data-delta="${delta}" aria-label="${label}: ${name}" class="stepper-btn tap-feedback w-8 h-8 rounded-lg bg-base text-ink text-lg font-semibold flex items-center justify-center flex-shrink-0">${sign}</button>`;
+  return `
+    <div class="${CARD} flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-3 min-h-[44px]">
+        <label class="text-label-large" for="${id}">${label}</label>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          ${button(-1, '−', 'weniger')}
+          <input id="${id}" data-setting="${key}" type="number" inputmode="numeric" min="1" step="1" value="${escapeHtml(value)}" class="w-12 text-center bg-surface rounded-btn py-2 text-ink" />
+          ${button(1, '+', 'mehr')}
+        </div>
+      </div>
+      <p class="text-body text-muted">${hint}</p>
+    </div>
+  `;
+}
+
 function renderSettings(settings) {
   return `
     <div class="flex flex-col gap-2">
       <p class="text-label-large text-muted">Einstellungen</p>
       <div class="flex flex-col gap-3">
-        <div class="${CARD} flex flex-col gap-2">
-          <label class="text-label-large text-muted" for="settings-default-set-count">Standardanzahl Sätze</label>
-          <input
-            id="settings-default-set-count"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            step="1"
-            value="${escapeHtml(settings.defaultSetCount)}"
-            class="bg-white/[0.08] ${INPUT}"
-          />
-          <p class="text-body text-muted">Lege fest, wie viele leere Sätze Fitlog für Übungen anzeigen soll.</p>
-        </div>
-        <div class="${CARD} flex flex-col gap-2">
-          <label class="text-label-large text-muted" for="settings-weekly-goal">Workouts pro Woche</label>
-          <input
-            id="settings-weekly-goal"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            step="1"
-            value="${escapeHtml(settings.weeklyGoal)}"
-            class="bg-white/[0.08] ${INPUT}"
-          />
-          <p class="text-body text-muted">Lege dein Ziel für die Anzahl der Workouts pro Woche fest.</p>
-        </div>
+        ${renderNumberSetting({
+          id: 'settings-default-set-count',
+          key: 'defaultSetCount',
+          label: 'Standardanzahl Sätze',
+          value: settings.defaultSetCount,
+          hint: 'Lege fest, wie viele leere Sätze Fitlog für Übungen anzeigen soll.',
+        })}
+        ${renderNumberSetting({
+          id: 'settings-weekly-goal',
+          key: 'weeklyGoal',
+          label: 'Workouts pro Woche',
+          value: settings.weeklyGoal,
+          hint: 'Lege dein Ziel für die Anzahl der Workouts pro Woche fest.',
+        })}
       </div>
     </div>
   `;
@@ -152,15 +199,18 @@ function renderSettings(settings) {
 
 // Export/Import als JSON-Backup, s. ADR 0034/js/backup.js.
 function renderDataSection() {
+  const row = (id, icon, label) => `
+    <button id="${id}" type="button" class="tap-feedback ${LIST_ROW} w-full flex items-center gap-3 text-left">
+      ${renderIconCircle(icon, 'text-muted')}
+      <span class="text-card-title">${label}</span>
+    </button>`;
   return `
     <div class="flex flex-col gap-2">
       <p class="text-label-large text-muted">Daten</p>
-      <div class="${CARD} flex flex-col gap-3">
-        <button id="export-btn" type="button" class="tap-feedback ${BTN_SECONDARY} py-3 min-h-[44px]">Daten exportieren</button>
-        <button id="import-btn" type="button" class="tap-feedback ${BTN_SECONDARY} py-3 min-h-[44px]">Daten importieren</button>
-        <input id="import-file-input" type="file" accept=".json,application/json" hidden />
-        <p id="data-status" class="text-body text-muted" role="status" ${state.dataStatus ? '' : 'hidden'}>${escapeHtml(state.dataStatus ?? '')}</p>
-      </div>
+      ${row('export-btn', EXPORT_ICON, 'Daten exportieren')}
+      ${row('import-btn', IMPORT_ICON, 'Daten importieren')}
+      <input id="import-file-input" type="file" accept=".json,application/json" hidden />
+      <p id="data-status" class="text-body text-muted" role="status" ${state.dataStatus ? '' : 'hidden'}>${escapeHtml(state.dataStatus ?? '')}</p>
     </div>
   `;
 }
@@ -225,25 +275,29 @@ async function importData(file) {
   }
 }
 
-function wireEvents() {
-  currentContainer.querySelector('#settings-default-set-count')?.addEventListener('change', (e) => {
-    const value = parseInt(e.target.value, 10);
-    const settings = getSettings();
-    if (!Number.isInteger(value) || value < 1) {
-      e.target.value = settings.defaultSetCount;
-      return;
-    }
-    saveSettings({ ...settings, defaultSetCount: value });
-  });
+// Ungültige Eingaben (leer, kleiner 1) springen auf den gespeicherten Wert zurück.
+function saveNumberSetting(input) {
+  const key = input.dataset.setting;
+  const value = parseInt(input.value, 10);
+  const settings = getSettings();
+  if (!Number.isInteger(value) || value < 1) {
+    input.value = settings[key];
+    return;
+  }
+  saveSettings({ ...settings, [key]: value });
+}
 
-  currentContainer.querySelector('#settings-weekly-goal')?.addEventListener('change', (e) => {
-    const value = parseInt(e.target.value, 10);
-    const settings = getSettings();
-    if (!Number.isInteger(value) || value < 1) {
-      e.target.value = settings.weeklyGoal;
-      return;
-    }
-    saveSettings({ ...settings, weeklyGoal: value });
+function wireEvents() {
+  currentContainer.querySelectorAll('input[data-setting]').forEach((input) => {
+    input.addEventListener('change', () => saveNumberSetting(input));
+  });
+  currentContainer.querySelectorAll('[data-setting-step]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = currentContainer.querySelector(`#${button.dataset.settingStep}`);
+      const current = parseInt(input.value, 10) || 0;
+      input.value = Math.max(1, current + Number(button.dataset.delta));
+      saveNumberSetting(input);
+    });
   });
 
   currentContainer.querySelector('#export-btn')?.addEventListener('click', exportData);

@@ -1,10 +1,10 @@
 // Zugangsprüfung und Auslieferung des Servers (ADR 0053), mit erfundenen Namen.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp, decodeHeader } from '../server/app.js';
+import { createApp, decodeHeader, loadStaticFiles, readCommit } from '../server/app.js';
 import { openDatabase, addUser, removeUser, listUsers } from '../server/users.js';
 
 const ORIGIN = 'https://fitlog.example';
@@ -96,4 +96,31 @@ test('bremst viele abgelehnte Versuche, Freigeschaltete bleiben erreichbar', asy
 test('decodeHeader entschlüsselt Sonderzeichen', () => {
   assert.equal(decodeHeader('=?utf-8?q?j=C3=BCrgen@example.com?='), 'jürgen@example.com');
   assert.equal(decodeHeader('anna@example.com'), 'anna@example.com');
+});
+
+test('Commit-Nummer: loser Ref, gepackter Ref, fester Stand, sonst leer', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fitlog-git-'));
+  const git = (path, text) => writeFileSync(join(root, '.git', path), text);
+  try {
+    assert.equal(readCommit(root), '');
+    mkdirSync(join(root, '.git', 'refs', 'heads'), { recursive: true });
+    git('HEAD', 'ref: refs/heads/main\n');
+    assert.equal(readCommit(root), '');
+    git('packed-refs', `# pack-refs\n${'b'.repeat(40)} refs/heads/main\n`);
+    assert.equal(readCommit(root), 'bbbbbbb');
+    git('refs/heads/main', `${'a'.repeat(40)}\n`);
+    assert.equal(readCommit(root), 'aaaaaaa');
+    git('HEAD', `${'c'.repeat(40)}\n`);
+    assert.equal(readCommit(root), 'ccccccc');
+    git('HEAD', "'; alert(1); '\n");
+    assert.equal(readCommit(root), '');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('Server setzt den Commit in js/build.js ein', () => {
+  const body = loadStaticFiles().get('/js/build.js').body.toString();
+  const commit = readCommit();
+  assert.match(body, new RegExp(`export const COMMIT = '${commit}';`));
 });

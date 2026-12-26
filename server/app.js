@@ -32,6 +32,25 @@ const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const FAILURE_LIMIT = 30;
 const FAILURE_WINDOW_MS = 60_000;
 
+// Kurzform des ausgecheckten Commits, direkt aus den Git-Dateien gelesen (im
+// Container gibt es kein git, ADR 0058). '' = nicht feststellbar.
+export function readCommit(root = APP_ROOT) {
+  const read = (path) => {
+    try {
+      return readFileSync(join(root, '.git', path), 'utf8').trim();
+    } catch {
+      return '';
+    }
+  };
+  let hash = read('HEAD');
+  const ref = hash.match(/^ref: (refs\/\S+)$/)?.[1];
+  if (ref) {
+    const packed = read('packed-refs').split('\n').find((line) => line.endsWith(` ${ref}`));
+    hash = read(ref) || (packed?.split(' ')[0] ?? '');
+  }
+  return /^[0-9a-f]{40}$/.test(hash) ? hash.slice(0, 7) : '';
+}
+
 // Ausgeliefert wird ausschließlich, was in der App-Shell von sw.js steht (plus
 // sw.js selbst). Der Pfad aus der Anfrage wird nie an das Dateisystem gereicht.
 export function loadStaticFiles(root = APP_ROOT) {
@@ -44,6 +63,12 @@ export function loadStaticFiles(root = APP_ROOT) {
     files.set(`/${path}`, { body: readFileSync(join(root, path)), type: TYPES[extname(path)] });
   }
   files.set('/', files.get('/index.html'));
+  // Die Nummer steckt in einer Datei der App-Shell: So cacht der Service Worker
+  // sie zusammen mit dem Code, zu dem sie gehört (ADR 0058).
+  const commit = readCommit(root);
+  if (commit) {
+    files.set('/js/build.js', { body: Buffer.from(`export const COMMIT = '${commit}';\n`), type: TYPES['.js'] });
+  }
   return files;
 }
 

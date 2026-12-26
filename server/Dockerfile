@@ -9,6 +9,10 @@ COPY css ./css
 COPY js ./js
 COPY icons ./icons
 COPY server/*.js ./server/
+# Nur so viel von Git, wie für die Commit-Nummer nötig ist (ADR 0058). Die
+# Klammern sorgen dafür, dass eine fehlende packed-refs den Bau nicht abbricht.
+COPY .git/HEAD .git/packed-ref[s] ./.git/
+COPY .git/refs ./.git/refs
 
 # Befehl zum Verwalten der erlaubten Personen.
 RUN printf '#!/bin/sh\nexec node /app/server/fitlog-user.js "$@"\n' > /usr/local/bin/fitlog-user \

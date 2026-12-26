@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-26 (Profil: neue Gestaltung)
+
+- Profil-Tab neu gestaltet: Synchronisierung mit Status-Icon (grün, grau, rot), Einstellungen mit −/+ in zwei Karten, Export/Import als Listenzeilen mit Icon, neuer Bereich „App“ mit Hantel und Version. `css/tailwind.css` neu gebaut, `CACHE_NAME` auf `fitlog-v306`.
+- Der eigene Server zeigt neben der Version die Commit-Nummer ([ADR 0058](decisions/0058-commit-nummer-vom-server.md)). Neu: `js/build.js`.
+
 ## 2026-12-26 (Profil: Einstellungen und Daten)
 
 ### Changed
