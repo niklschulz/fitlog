@@ -29,31 +29,41 @@ export function unmount() {
   stopListening = null;
 }
 
-// Abschnitt „Abgleich“: erscheint nur, wenn ein Server da ist oder war - über
-// GitHub Pages bleibt er unsichtbar.
+// Abschnitt „Synchronisierung“: immer sichtbar, auch ohne eigenen Server.
+const OFFLINE_TEXT = 'Server nicht erreichbar';
+const NO_USER_TEXT = 'Kein Tailscale-User verbunden';
+const REJECTED_TEXT = 'Unzulässiger Tailscale-User';
 const SYNC_TEXT = {
-  ok: 'Abgeglichen',
-  offline: 'Server nicht erreichbar. Änderungen bleiben vorgemerkt.',
-  unavailable: 'Server nicht erreichbar. Änderungen bleiben vorgemerkt.',
-  denied: 'Kein Zugang. Die Person ist auf dem Server nicht freigeschaltet.',
-  unlinked: 'Nicht verbunden. Beim nächsten Start wird erneut gefragt.',
-  otherUser: 'Dieses Gerät gehört zu einer anderen Person. Es wird nicht abgeglichen.',
-  outdated: 'Bitte die App neu starten: Sie passt nicht mehr zum Server.',
-  error: 'Abgleich fehlgeschlagen. Er wird erneut versucht.',
+  ok: 'Synchronisiert',
+  offline: OFFLINE_TEXT,
+  unavailable: OFFLINE_TEXT,
+  denied: REJECTED_TEXT,
+  unlinked: NO_USER_TEXT,
+  otherUser: REJECTED_TEXT,
+  outdated: 'Veraltete App-Version',
+  error: 'Unbekannter Fehler',
 };
 
+function formatBackupTime(iso) {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const time = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return `${day} ${time} Uhr`;
+}
+
+// Ohne `status` läuft der erste Abgleich noch - dann nichts behaupten.
 function renderSync({ status, login, lastSyncAt }) {
-  if (!status || (!login && (status === 'unavailable' || status === 'offline'))) return '';
-  const when = lastSyncAt
-    ? new Date(lastSyncAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-    : null;
+  if (!status) return '';
+  const noUser = !login && (status === 'unavailable' || status === 'offline');
+  // Nach „Nicht jetzt“ ist niemand verbunden - dann auch keinen Namen zeigen.
+  const name = status === 'unlinked' ? null : login;
   return `
     <div class="flex flex-col gap-2">
-      <p class="text-label-large text-muted">Abgleich</p>
+      <p class="text-label-large text-muted">Synchronisierung</p>
       <div class="${CARD} flex flex-col gap-1">
-        ${login ? `<p class="text-card-title truncate">${escapeHtml(login)}</p>` : ''}
-        <p class="text-body text-muted" role="status">${escapeHtml(SYNC_TEXT[status])}</p>
-        ${when ? `<p class="text-body text-muted">Zuletzt abgeglichen: ${escapeHtml(when)}</p>` : ''}
+        ${name ? `<p class="text-card-title truncate">${escapeHtml(name)}</p>` : ''}
+        <p class="text-body text-muted" role="status">${escapeHtml(noUser ? NO_USER_TEXT : SYNC_TEXT[status])}</p>
+        ${lastSyncAt ? `<p class="text-body text-muted">Letztes Backup: ${escapeHtml(formatBackupTime(lastSyncAt))}</p>` : ''}
       </div>
     </div>
   `;

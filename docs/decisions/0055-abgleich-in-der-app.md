@@ -9,7 +9,7 @@ Die App muss ihre Merkliste ([ADR 0052](0052-merkliste-fuer-den-abgleich.md)) an
 ## Entscheidung
 
 - `js/sync.js` enthält den Ablauf ohne DOM, `js/syncController.js` die Auslöser. Kein Knopf.
-- Aktiv nur, wenn `api/me` einen Anmeldenamen liefert. Über GitHub Pages bleibt die App wie bisher.
+- Aktiv nur, wenn `api/me` einen Anmeldenamen liefert. Über GitHub Pages gleicht die App nicht ab; der Profil-Tab zeigt dort „Kein Tailscale-User verbunden“.
 - Der Stand (Gerätekennung, laufende Nummer, Server, Person) liegt in der Tabelle `syncState` (Schema-Version 9) und wird mit den übernommenen Daten in einer Transaktion geschrieben.
 - Ein Gerät gehört zur ersten Person, mit der es abgeglichen hat. Davor fragt die App nach („Verbinden“ / „Nicht jetzt“, erneut beim nächsten Start).
 - Ein Datensatz mit noch nicht gesendeter Änderung wird nicht überschrieben; der Server entscheidet beim Senden.

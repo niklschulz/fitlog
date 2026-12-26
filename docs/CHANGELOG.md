@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-26 (Bereich Synchronisierung)
+
+### Changed
+- Profil-Tab: Der Bereich „Abgleich“ heißt jetzt „Synchronisierung“ und ist auch ohne eigenen Server sichtbar („Kein Tailscale-User verbunden“). Neue Statusmeldungen: „Synchronisiert“, „Server nicht erreichbar“, „Kein Tailscale-User verbunden“, „Unzulässiger Tailscale-User“, „Veraltete App-Version“, „Unbekannter Fehler“; Zeitangabe „Letztes Backup: TT.MM.JJJJ HH:MM Uhr“. `CACHE_NAME` auf `fitlog-v304`.
+
 ## 2026-12-26 (Doppeltes Scrollen)
 
 ### Fixed
