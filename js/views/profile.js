@@ -116,32 +116,35 @@ async function showAppVersion() {
 // (Blur/Enter), kein eigener Speichern-Button nötig.
 function renderSettings(settings) {
   return `
-    <div class="flex flex-col gap-3">
-      <div class="${CARD} flex flex-col gap-2">
-        <label class="text-label-large text-muted" for="settings-default-set-count">Standardanzahl Sätze</label>
-        <input
-          id="settings-default-set-count"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          step="1"
-          value="${escapeHtml(settings.defaultSetCount)}"
-          class="bg-white/[0.08] ${INPUT}"
-        />
-        <p class="text-body text-muted">Lege fest, wie viele Sätze Fitlog für jede Übung standardmäßig vorsehen soll. Du kannst jederzeit mehr oder weniger Sätze absolvieren.</p>
-      </div>
-      <div class="${CARD} flex flex-col gap-2">
-        <label class="text-label-large text-muted" for="settings-weekly-goal">Wochenziel (Trainingstage pro Woche)</label>
-        <input
-          id="settings-weekly-goal"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          step="1"
-          value="${escapeHtml(settings.weeklyGoal)}"
-          class="bg-white/[0.08] ${INPUT}"
-        />
-        <p class="text-body text-muted">Fitlog kann dir anzeigen, wie häufig du in der aktuellen Woche schon trainiert hast. Lege hier dein Wochenziel fest.</p>
+    <div class="flex flex-col gap-2">
+      <p class="text-label-large text-muted">Einstellungen</p>
+      <div class="flex flex-col gap-3">
+        <div class="${CARD} flex flex-col gap-2">
+          <label class="text-label-large text-muted" for="settings-default-set-count">Standardanzahl Sätze</label>
+          <input
+            id="settings-default-set-count"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            value="${escapeHtml(settings.defaultSetCount)}"
+            class="bg-white/[0.08] ${INPUT}"
+          />
+          <p class="text-body text-muted">Lege fest, wie viele leere Sätze Fitlog für Übungen anzeigen soll.</p>
+        </div>
+        <div class="${CARD} flex flex-col gap-2">
+          <label class="text-label-large text-muted" for="settings-weekly-goal">Workouts pro Woche</label>
+          <input
+            id="settings-weekly-goal"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            value="${escapeHtml(settings.weeklyGoal)}"
+            class="bg-white/[0.08] ${INPUT}"
+          />
+          <p class="text-body text-muted">Lege dein Ziel für die Anzahl der Workouts pro Woche fest.</p>
+        </div>
       </div>
     </div>
   `;
@@ -153,7 +156,6 @@ function renderDataSection() {
     <div class="flex flex-col gap-2">
       <p class="text-label-large text-muted">Daten</p>
       <div class="${CARD} flex flex-col gap-3">
-        <p class="text-body text-muted">Sichere alle Trainingsdaten und die Einstellungen als Datei oder spiele ein Backup wieder ein. Ein Import ersetzt alle aktuellen Daten.</p>
         <button id="export-btn" type="button" class="tap-feedback ${BTN_SECONDARY} py-3 min-h-[44px]">Daten exportieren</button>
         <button id="import-btn" type="button" class="tap-feedback ${BTN_SECONDARY} py-3 min-h-[44px]">Daten importieren</button>
         <input id="import-file-input" type="file" accept=".json,application/json" hidden />

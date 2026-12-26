@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-26 (Profil: Einstellungen und Daten)
+
+### Changed
+- Profil-Tab: Der Block mit den beiden Zahlenfeldern hat die Überschrift „Einstellungen“. „Wochenziel (Trainingstage pro Woche)“ heißt „Workouts pro Woche“, beide Erklärungstexte sind kürzer. Der Erklärungstext im Bereich „Daten“ entfällt. `CACHE_NAME` auf `fitlog-v305`.
+
 ## 2026-12-26 (Bereich Synchronisierung)
 
 ### Changed
