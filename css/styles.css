@@ -10,6 +10,9 @@
    Elemente (Top-Scrim, Bottom-Nav) bleiben dabei stehen, statt mit dem
    Dokument nach oben geschoben zu werden. `min-height: 0` nötig, damit das
    Flex-Kind schrumpft statt mit dem Inhalt zu wachsen. */
+/* Keine Mindesthöhe in `vh` (z. B. `min-h-screen`): In der installierten
+   iOS-App zählt `100vh` die Statusleiste mit, dann scrollt zusätzlich das
+   Dokument (ADR 0057). `dvh` gewinnt, `vh` ist nur Fallback. */
 #app {
   height: 100vh;
   height: 100dvh;

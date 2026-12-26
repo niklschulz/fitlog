@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-26 (Doppeltes Scrollen)
+
+### Fixed
+- Seit der undurchsichtigen Statusleiste war die installierte App höher als der Bildschirm: Erst nach zweimaligem Scrollen war das Seitenende zu sehen. `min-h-screen` an `#app` entfernt. `CACHE_NAME` auf `fitlog-v303`.
+
 ## 2026-12-26 (Unscharfe Überschriften)
 
 ### Fixed
