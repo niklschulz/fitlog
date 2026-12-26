@@ -76,7 +76,7 @@ Tailwinds Standardskala (4px-Raster), kein eigenes Token. Üblich: `gap-2`/`gap-
 
 Der Glass-Look ist Standard für **Navigation** (Bottom-Nav, Icon-Buttons mit Navigations-Aktion) sowie für Kontextmenüs und Action Sheet. Karten, normale Buttons und Bottom-Sheets bleiben deckend. Kein SVG-Verzerrungsfilter (Safari unterstützt nur `blur()`).
 
-**Scrims:** `.nav-scrim` (Verlauf `#121212` hinter der Nav, 140px, `z-index: 10`) und `.top-scrim` (dunkler Verlauf unter der transparenten Statusleiste, ragt 120px über den Rand). Beide `position: fixed`, `pointer-events: none`, unter Nav und Sheets (`z-index: 10`). Gescrollt wird in `#view-container`, nicht im Dokument; der Container hat `padding-bottom: calc(88px + env(safe-area-inset-bottom))`.
+**Scrims:** `.nav-scrim` (Verlauf `#121212` hinter der Nav, 140px, `z-index: 10`) und `.top-scrim` (dunkler Verlauf am oberen Rand, ragt 120px darüber hinaus; die installierte iOS-App beginnt unterhalb der Statusleiste, [ADR 0057](decisions/0057-statusleiste-nicht-durchsichtig.md)). Beide `position: fixed`, `pointer-events: none`, unter Nav und Sheets (`z-index: 10`). Gescrollt wird in `#view-container`, nicht im Dokument; der Container hat `padding-bottom: calc(88px + env(safe-area-inset-bottom))`.
 
 ## Komponenten-Muster
 

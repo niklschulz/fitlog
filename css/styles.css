@@ -104,19 +104,15 @@ input[type="number"]::-webkit-outer-spin-button {
   z-index: 10;
 }
 
-/* Gegenstück zum Nav-Scrim oben: Die Statusleiste ist wegen
-   `black-translucent` + `viewport-fit=cover` transparent, das `safe-top`-
-   Padding des Scroll-Containers scrollt aber mit dem Inhalt weg - ohne diese
-   Schicht läuft Inhalt direkt unter Uhr/Akku durch. Bewusst NUR Abdunklung,
-   kein Blur (Nutzer-Vorgabe): ein abdunkelnder Verlauf wie beim Nav-Scrim,
-   oben gleichmäßig, die untersten 32px laufen in Transparenz aus. Reicht
-   20px unter die Safe-Area, damit die Abdunklung nicht schon an der Unterkante
-   der Dynamic Island endet. Ragt 120px über den oberen Rand hinaus (Reserve).
-   Das Gummiband wirkt nur auf `#view-container` (s. oben), das Fixed-Layer
-   bleibt dadurch stehen. Unter den
-   Sheets (z-index 50+) und der Nav; auf Geräten ohne Safe-Area (Desktop)
-   nur der Überstand außerhalb des Bildschirms, nichts Sichtbares außer dem
-   20px-Verlauf am oberen Rand. */
+/* Gegenstück zum Nav-Scrim oben: ein abdunkelnder Verlauf, damit Inhalt am
+   oberen Rand weich ausläuft statt hart abgeschnitten zu werden. Bewusst NUR
+   Abdunklung, kein Blur (Nutzer-Vorgabe), die untersten 32px laufen in
+   Transparenz aus. Die installierte iOS-App beginnt unterhalb der
+   Statusleiste (ADR 0057), dort ist die Safe-Area 0 und nur der 20px-Verlauf
+   sichtbar. Wo die Safe-Area größer ist, deckt der Streifen sie samt 20px
+   darunter ab. Ragt 120px über den oberen Rand hinaus (Reserve). Das
+   Gummiband wirkt nur auf `#view-container` (s. oben), das Fixed-Layer
+   bleibt dadurch stehen. Unter den Sheets (z-index 50+) und der Nav. */
 .top-scrim {
   position: fixed;
   top: -120px;

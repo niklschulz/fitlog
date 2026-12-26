@@ -2,6 +2,11 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-26 (Unscharfe Überschriften)
+
+### Fixed
+- In der installierten App unter iOS 27 verschwammen die Seitenüberschriften im Weichzeichner unter der Statusleiste. Die Statusleiste ist nicht mehr durchsichtig ([ADR 0057](decisions/0057-statusleiste-nicht-durchsichtig.md)). Wirkt erst nach neuem Hinzufügen zum Home-Bildschirm, vorher Backup exportieren. `CACHE_NAME` auf `fitlog-v302`.
+
 ## 2026-12-25 (Betrieb vorbereiten)
 
 ### Added
