@@ -15,8 +15,10 @@ const sync = createSync({
   fetch: (...args) => window.fetch(...args),
   confirmLink: (login) =>
     showActionSheet({
-      message: `Dieses Gerät mit dem Konto ${login} verbinden? Die Daten auf diesem Gerät werden in dieses Konto übertragen.`,
+      message: `Dieses Gerät mit dem Tailscale-User ${login} verbinden?`,
       actionLabel: 'Verbinden',
+      tone: 'primary',
+      icon: 'link',
       cancelLabel: 'Nicht jetzt',
     }),
 });

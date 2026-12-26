@@ -825,7 +825,7 @@ async function renderRoutinesSheetListContent() {
   );
 
   return routines.length === 0
-    ? `<p class="text-body text-muted text-center py-12">Noch keine Routinen angelegt.</p>`
+    ? `<p class="text-body text-muted text-center py-12">Noch keine Routinen vorhanden.</p>`
     : `<ul class="flex flex-col gap-2">
         ${routines.map((r, i) => renderRoutineSheetCard(r, exerciseCounts[i])).join('')}
       </ul>`;
@@ -1684,7 +1684,7 @@ function repaintExerciseSheetBodyInPlace() {
 
 function renderExerciseSheetList(filteredExercises, inWorkoutIds, totalCount) {
   if (totalCount === 0) {
-    return `<p class="text-body text-muted text-center py-12">Noch keine Übungen angelegt. Tippe oben rechts auf „+", um die erste zu erstellen.</p>`;
+    return `<p class="text-body text-muted text-center py-12">Noch keine Übungen vorhanden.</p>`;
   }
   if (filteredExercises.length === 0) {
     return `<p class="text-body text-muted text-center py-12">Keine Übungen gefunden.</p>`;
@@ -2138,7 +2138,8 @@ function openExerciseDetailMenu() {
   currentContainer.querySelector('#exercise-detail-menu-delete-btn')?.addEventListener('click', async () => {
     closeExerciseDetailMenu();
     const confirmed = await showActionSheet({
-      message: 'Übung wirklich löschen? Sie wird aus allen Routinen entfernt, bereits erfasste Sätze bleiben erhalten.',
+      message: 'Übung wirklich löschen?',
+      detail: 'Erfasste Sätze bleiben erhalten.',
       actionLabel: 'Übung löschen',
     });
     if (!confirmed) return;

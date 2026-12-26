@@ -466,7 +466,7 @@ function renderMuscleStatsSection(data, range) {
       <div class="flex flex-col gap-2">
         ${heading}
         <div class="${CARD}">
-          <p class="text-body text-muted text-center py-6">Statistik ab der ersten abgeschlossenen Woche verfügbar.</p>
+          <p class="text-body text-muted text-center py-6">Noch keine vollständige Trainingswoche erfasst.</p>
         </div>
       </div>
     `;
@@ -653,7 +653,7 @@ function renderExerciseSheetBody() {
     muscleGroupIdOf
   );
   if (allExercises.length === 0) {
-    return `<p class="text-body text-muted text-center py-12">Noch keine Übungen angelegt.</p>`;
+    return `<p class="text-body text-muted text-center py-12">Noch keine Übungen vorhanden.</p>`;
   }
   if (filtered.length === 0) {
     return `<p class="text-body text-muted text-center py-12">Keine Übungen gefunden.</p>`;

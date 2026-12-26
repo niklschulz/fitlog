@@ -63,7 +63,7 @@ function renderIconCircle(paths, color) {
 }
 
 const CLOUD = '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.5A3.75 3.75 0 0 1 17.25 18z"/>';
-const CLOUD_OK = `${CLOUD}<path d="M9.5 13.5l2 2 3.5-3.5"/>`;
+const CLOUD_OK = `${CLOUD}<path d="M9 12.5l2 2 3.5-3.5"/>`;
 const CLOUD_OFF = `${CLOUD}<path d="M4 4l16 16"/>`;
 const CLOUD_ERROR = `${CLOUD}<path d="M12 9.5v3M12 15.5h.01"/>`;
 const EXPORT_ICON = '<path d="M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>';
@@ -263,8 +263,10 @@ async function importData(file) {
     const range = s.firstDate ? `, ${formatDateDotted(s.firstDate)} – ${formatDateDotted(s.lastDate)}` : '';
     const when = s.exportedAt ? ` vom ${formatDateDotted(s.exportedAt)}` : '';
     const confirmed = await showActionSheet({
-      message: `Backup${when}: ${formatNumber(s.workoutCount)} Workouts, ${formatNumber(s.setCount)} Sätze, ${formatNumber(s.exerciseCount)} Übungen, ${formatNumber(s.routineCount)} Routinen${range}. Alle aktuellen Daten werden ersetzt${getSyncInfo().login ? ', auch auf deinen anderen Geräten' : ''}.`,
+      message: `Backup${when}: ${formatNumber(s.workoutCount)} Workouts, ${formatNumber(s.setCount)} Sätze, ${formatNumber(s.exerciseCount)} Übungen, ${formatNumber(s.routineCount)} Routinen${range}.`,
+      detail: `Alle aktuellen Daten werden ersetzt${getSyncInfo().login ? ', auch auf deinen anderen Geräten' : ''}.`,
       actionLabel: 'Daten ersetzen',
+      icon: 'import',
     });
     if (!confirmed) return;
     await replaceAllData(db, backup);

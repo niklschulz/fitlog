@@ -1,6 +1,8 @@
 # 0029 – Action Sheet und "Sätze und Übung entfernen"
 
-**Status:** Gültig
+**Status:** Teilweise überholt durch ADR 0059 (nur das Aussehen)
+
+Seit 2026-12-26 ist das Action Sheet ein deckendes Blatt, s. [ADR 0059](0059-rueckfrage-als-sheet.md).
 
 ## Kontext
 

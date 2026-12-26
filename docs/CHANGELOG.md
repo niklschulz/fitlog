@@ -2,6 +2,12 @@
 
 Format angelehnt an [Keep a Changelog](https://keepachangelog.com/). Ein Eintrag pro nennenswerter Änderung, neueste zuerst.
 
+## 2026-12-26 (Hinweistexte)
+
+### Changed
+- Rückfragen erscheinen als deckendes Blatt mit Symbol, größerer Frage und grüner Aktion, wenn nichts verloren geht ([ADR 0059](decisions/0059-rueckfrage-als-sheet.md)).
+- Hinweise und Rückfragen sprachlich überarbeitet: leere Listen heißen einheitlich „vorhanden“, die Rückfragen zum Löschen einer Übung und zum Verbinden eines Geräts sind kürzer. `CACHE_NAME` auf `fitlog-v308`.
+
 ## 2026-12-26 (Zahlenschreibweise)
 
 ### Changed

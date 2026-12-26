@@ -208,7 +208,7 @@ export function createStatsPanel() {
     if (series.length === 0) {
       return `
         <div class="${CARD} flex flex-col gap-4">
-          <p class="text-body text-muted text-center py-6">Keine Daten im Zeitraum.</p>
+          <p class="text-body text-muted text-center py-6">Keine Daten für diesen Zeitraum vorhanden.</p>
           ${chips}
         </div>
       `;
